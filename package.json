@@ -1,0 +1,16 @@
+{
+  "name": "card-a-rowt",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Card-a-Rowt — the Rowdy app by Jayden Imel.",
+  "author": "Jayden Imel <palmyflask@outlook.com>",
+  "homepage": "https://palmyflask.github.io/Rowdy-Website/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/palmyflask/Card-a-Rowt.git"
+  },
+  "scripts": {
+    "start": "npx --yes serve public",
+    "check": "node --check src/app.js"
+  }
+}
