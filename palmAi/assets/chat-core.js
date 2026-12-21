@@ -1,5 +1,5 @@
 /* palmAi Space - shared chat core (web + Electron desktop). Original code.
-   Chat order: Rowdy APIv3 -> Rowdy APIv2 -> PalmAI-api -> labeled local fallback.
+   Chat order: Rowdy APIv2 (Workers AI) -> Rowdy APIv3 -> PalmAI-api -> labeled local fallback. Only ai:true replies are accepted.
    Usage: Rowdy usage worker (keyed to the GitHub user when signed in on the
    website, otherwise a device id), labeled local count if unreachable. */
 (function (root, factory) {
@@ -8,8 +8,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var ROWDY_BASES = [
-    { base: 'https://apiv3.areturns13.workers.dev', label: 'Rowdy · APIv3' },
-    { base: 'https://apiv2.areturns13.workers.dev', label: 'Rowdy · APIv2' }
+    { base: 'https://apiv2.areturns13.workers.dev', label: 'Rowdy · APIv2 · Workers AI' },
+    { base: 'https://apiv3.areturns13.workers.dev', label: 'Rowdy · APIv3' }
   ];
   var PALMAI_API_BASE = 'https://palmai-api.areturns13.workers.dev';
   var USAGE_BASE = 'https://rowdy-usage.areturns13.workers.dev';
@@ -40,7 +40,7 @@
     if (c) { if (c.message && c.message.content) return c.message.content; if (c.text) return c.text; }
     return '';
   }
-  function isPlaceholder(r) { return /^hello from palmai api!?$/i.test(clean(r)); }
+  function isPlaceholder(r) { return /^hello from palmai api!?$/i.test(clean(r)) || /Rowdy heard you/i.test(clean(r)); }
   function topicOf(p) {
     p = p.toLowerCase();
     if (/truck|pickup|towing/.test(p)) return 'trucks';
