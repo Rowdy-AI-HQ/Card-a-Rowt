@@ -23,8 +23,8 @@
     <span class="logo">🌴</span>
     <button class="on" title="Chat" aria-label="Chat">💬</button>
     <button id="railNew" title="New chat (Ctrl+N)" aria-label="New chat">✎</button>
-    <a href="https://palmyflask.github.io/Card-a-Rowt/features.html" target="_blank" rel="noreferrer" title="Features" aria-label="Features">✦</a>
-    <a href="https://palmyflask.github.io/Card-a-Rowt/download.html" target="_blank" rel="noreferrer" title="Downloads" aria-label="Downloads">⬇</a>
+    <a href="https://rowdy-ai-hq.github.io/Card-a-Rowt/features.html" target="_blank" rel="noreferrer" title="Features" aria-label="Features">✦</a>
+    <a href="https://rowdy-ai-hq.github.io/Card-a-Rowt/download.html" target="_blank" rel="noreferrer" title="Downloads" aria-label="Downloads">⬇</a>
     <div class="sp"></div>
     <button id="railSettings" title="API settings" aria-label="API settings">⚙</button>
   </nav>
@@ -33,7 +33,6 @@
     <button class="new-chat" id="newChatBtn"><span>✎</span> New chat</button>
     <div class="side-label">Chats</div>
     <nav class="chat-list" id="chatList"></nav>
-    <div class="usage-card"><b>Usage remaining</b><p class="headline" id="usageHeadline">—</p><p id="usageText">Checking usage…</p><div class="usage-bar"><i id="usageBar" style="width:100%"></i></div><p id="usageNote"></p></div>
   </aside>
   <main class="main">
     <header class="topbar">
@@ -63,7 +62,6 @@
 <script src="../assets/auth.js"></script>
   <aside class="inspector" aria-label="Inspector">
     <section><h2>Mode</h2><div class="mode-grid" id="modeGrid"></div></section>
-    <section><h2>Usage</h2><div class="usage-card"><b>Usage remaining</b><p class="headline" id="inspHeadline">—</p><p id="inspText">Checking…</p><div class="usage-bar"><i id="inspBar" style="width:100%"></i></div><p id="inspNote"></p></div></section>
     <section><h2>Session</h2>
       <div class="kv"><span>Chats saved</span><b id="statChats">0</b></div>
       <div class="kv"><span>Messages</span><b id="statMsgs">0</b></div>
@@ -92,10 +90,6 @@
       b.onclick=function(){document.getElementById('modeBtn').click();var items=document.querySelectorAll('#modeMenu button');items.forEach(function(it){if(it.textContent.indexOf(m.label)===0)it.click();});setTimeout(sync,50);};
       grid.appendChild(b);
     });
-    document.getElementById('inspHeadline').textContent=document.getElementById('usageHeadline').textContent;
-    document.getElementById('inspText').textContent=document.getElementById('usageText').textContent;
-    document.getElementById('inspBar').style.width=document.getElementById('usageBar').style.width;
-    document.getElementById('inspNote').textContent=document.getElementById('usageNote').textContent;
     try{var chats=JSON.parse(localStorage.getItem('palmai-space-chats')||'[]');
       document.getElementById('statChats').textContent=chats.length;
       document.getElementById('statMsgs').textContent=chats.reduce(function(n,c){return n+c.messages.length;},0);}catch(e){}
