@@ -1,11 +1,86 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card-a-Rowt</title><meta name="description" content="Card-a-Rowt, the Rowdy app by Jayden Imel.">
-<style>body{font-family:system-ui,sans-serif;margin:0;background:#f7f7fb;color:#17202b}main{max-width:820px;margin:0 auto;padding:3rem 1.25rem}h1{font-size:3rem;margin:.2rem 0}.card{background:#fff;border:1px solid #e2e5ee;border-radius:16px;padding:1.25rem;margin:1rem 0}button{background:#6d28d9;color:#fff;border:0;border-radius:999px;padding:.65rem 1.2rem;font-weight:700;cursor:pointer}a{color:#6d28d9}</style>
-</head><body><main>
-<p>Rowdy app</p><h1>Card-a-Rowt</h1>
-<p>Welcome to Card-a-Rowt, the app side of Rowdy by Jayden Imel.</p>
-<section class="card"><h2>API status</h2><p id="status">Not checked yet.</p>
-<button id="check" type="button">Check APIv2 health</button></section>
-<p><a href="https://palmyflask.github.io/Rowdy-Website/">Rowdy website</a> · <a href="https://github.com/palmyflask/Card-a-Rowt">Source on GitHub</a></p>
-</main><script src="../src/app.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card-a-Rowt</title>
+<meta name="description" content="Card-a-Rowt, the Rowdy card app by Jayden Imel.">
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f7f7fb;color:#17202b}
+  main{max-width:980px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+  h1{font-size:3rem;margin:.2rem 0}
+  .card{background:#fff;border:1px solid #dde3ec;border-radius:14px;padding:1.25rem;margin:1rem 0}
+  button{background:#17202b;color:#fff;border:0;border-radius:999px;padding:.6rem 1.1rem;cursor:pointer;font:inherit}
+  button.secondary{background:#e8edf5;color:#17202b}
+  input,select{font:inherit;padding:.55rem .8rem;border:1px solid #c9d2e0;border-radius:999px}
+  .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.7rem}
+  .playing-card{border:1px solid #dde3ec;border-radius:12px;padding:.9rem;background:#fff;min-height:86px}
+  .playing-card .label{font-size:1.7rem;font-weight:700}
+  .playing-card.red{color:#b4232a}
+  .pill{display:inline-block;border-radius:999px;padding:.25rem .8rem;background:#e8edf5}
+  .pill.ok{background:#d9f2e2}.pill.bad{background:#fbe0e0}
+  #chat-log{display:grid;gap:.5rem;margin:.8rem 0}
+  .msg{border-radius:12px;padding:.6rem .9rem;background:#eef2f8}
+  .msg.me{background:#17202b;color:#fff;justify-self:end}
+</style>
+</head>
+<body>
+<main>
+  <p>Rowdy app</p>
+  <h1>Card-a-Rowt</h1>
+  <p>Welcome to Card-a-Rowt, the app side of Rowdy by Jayden Imel. Deal from a real 52-card deck served by APIv2 (with a built-in deck if the API is unreachable), and chat with Rowdy.</p>
+
+  <section class="card">
+    <h2>API status</h2>
+    <p><span id="status" class="pill">Not checked yet.</span></p>
+    <div class="row">
+      <button id="check" type="button">Check APIv2 health</button>
+      <span id="source-note"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Deck</h2>
+    <p><span id="deck-count" class="pill">52 cards in deck</span></p>
+    <div class="row">
+      <button id="draw" type="button">Draw a card</button>
+      <button id="deal" type="button">Deal 5</button>
+      <button id="shuffle" type="button" class="secondary">Shuffle</button>
+      <button id="reset" type="button" class="secondary">Reset deck</button>
+    </div>
+    <h3>Your hand</h3>
+    <div id="hand" class="grid"><p>No cards yet — draw one.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Browse the deck</h2>
+    <div class="row">
+      <label>Suit
+        <select id="suit-filter">
+          <option value="">All suits</option>
+          <option value="spades">Spades</option>
+          <option value="hearts">Hearts</option>
+          <option value="diamonds">Diamonds</option>
+          <option value="clubs">Clubs</option>
+        </select>
+      </label>
+      <input id="search" type="search" placeholder="Search cards, e.g. ace" aria-label="Search cards">
+    </div>
+    <div id="grid" class="grid" style="margin-top:1rem"></div>
+  </section>
+
+  <section class="card">
+    <h2>Chat with Rowdy</h2>
+    <div id="chat-log"><div class="msg">Howdy! Ask me to deal a card, or say help.</div></div>
+    <form id="chat-form" class="row">
+      <input id="chat-input" type="text" placeholder="Message Rowdy" aria-label="Message Rowdy" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+
+  <p><a href="https://palmyflask.github.io/Rowdy-Website/">Rowdy website</a> · <a href="https://github.com/palmyflask/Card-a-Rowt">Source on GitHub</a> · <a href="https://github.com/palmyflask/Card-a-Rowt/releases">Downloads</a></p>
+</main>
+<script type="module" src="../src/app.js"></script>
+</body>
+</html>
