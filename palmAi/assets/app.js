@@ -142,3 +142,13 @@
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
+
+/* Refresh usage identity when GitHub sign-in state changes (website). */
+document.addEventListener('palmai-auth-change', function (e) {
+  try {
+    var id = e.detail && e.detail.user ? 'github:' + (e.detail.user.id || e.detail.user.login) : '';
+    var prev = sessionStorage.getItem('palmai-auth-id');
+    if (prev === null) { sessionStorage.setItem('palmai-auth-id', id); return; }
+    if (prev !== id) { sessionStorage.setItem('palmai-auth-id', id); location.reload(); }
+  } catch (err) {}
+});
