@@ -75,3 +75,13 @@ dialog{background:#1d1d21;color:var(--text);border:1px solid var(--line);border-
 dialog::backdrop{background:rgba(0,0,0,.6)}dialog h2{margin:0 0 6px;font-size:19px}dialog p{color:var(--muted);font-size:13.5px;line-height:1.55}
 .scrim{display:none}
 @media(max-width:820px){.sidebar{position:fixed;inset:0 auto 0 0;z-index:50;transform:translateX(-105%);transition:transform .22s}.sidebar.open{transform:none;box-shadow:0 0 60px rgba(0,0,0,.6)}.scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:49}.scrim[hidden]{display:none}.site-nav nav{gap:12px;font-size:13.5px}.site-nav .btn{display:none}}
+
+/* GitHub sign-in (website only) */
+.auth-btn{display:inline-flex;align-items:center;gap:8px;background:#f2f2f3;color:#111;font-weight:650;border-radius:99px;padding:9px 16px;font-size:14px;white-space:nowrap}
+.auth-btn:hover{opacity:.9}.auth-btn:disabled{opacity:.55;cursor:wait}
+.auth-btn.ghost{background:none;color:#d8d8dc;border:1px solid var(--line);padding:7px 13px}
+.auth-user{display:inline-flex;align-items:center;gap:9px}
+.auth-avatar{width:30px;height:30px;border-radius:50%;border:1px solid var(--line)}
+.auth-name{font-size:14px;font-weight:600;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar .auth-btn{width:100%;justify-content:center}
+@media(max-width:820px){.auth-name{display:none}}
