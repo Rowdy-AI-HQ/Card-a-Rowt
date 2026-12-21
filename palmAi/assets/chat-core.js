@@ -1,6 +1,7 @@
 /* palmAi Space - shared chat core (web + Electron desktop). Original code.
    Chat order: Rowdy APIv3 -> Rowdy APIv2 -> PalmAI-api -> labeled local fallback.
-   Usage: Rowdy usage worker, with a labeled local count if it is unreachable. */
+   Usage: Rowdy usage worker (keyed to the GitHub user when signed in on the
+   website, otherwise a device id), labeled local count if unreachable. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.PalmChat = factory();
@@ -76,6 +77,7 @@
     if (!id) { id = 'palmai-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { if (storage) storage.setItem('palmai-device-id', id); } catch (e) {} }
     return id;
   }
+  function usageId(opts) { return clean(opts && opts.userId) || deviceId(opts && opts.storage); }
   function withTimeout(fetchImpl, url, opts, ms) {
     if (typeof AbortController === 'undefined') return fetchImpl(url, opts);
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms || 15000);
@@ -86,31 +88,30 @@
     return withTimeout(fetchImpl, url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers || {}), body: JSON.stringify(body) }, ms)
       .then(function (res) { return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok, status: res.status, data: data }; }); });
   }
-  /* Usage card model. Tries the Rowdy usage worker; falls back to a local count. */
   function fetchUsage(opts) {
     opts = opts || {};
     var fetchImpl = opts.fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
     var local = function () { var u = getLocalUsage(opts.storage); return { source: 'local', headline: u.remaining + ' left', detail: u.used + ' of ' + u.limit + ' messages today (local count)', percentRemaining: Math.round(u.remaining / u.limit * 100), resetText: 'Resets daily · counted on this device' }; };
     if (!fetchImpl) return Promise.resolve(local());
-    var id = deviceId(opts.storage);
-    return withTimeout(fetchImpl, (opts.usageBase || USAGE_BASE) + '/usage', { headers: { 'x-rowdy-user-id': id } }, 8000)
+    var id = usageId(opts);
+    return withTimeout(fetchImpl, (opts.usageBase || USAGE_BASE) + '/usage?userId=' + encodeURIComponent(id), { headers: { 'x-rowdy-user-id': id } }, 8000)
       .then(function (res) { if (!res.ok) throw new Error('usage'); return res.json(); })
       .then(function (u) {
         var pct = Math.max(0, Math.min(100, Number(u.percentRemaining)));
         var reset = u.resetAt ? new Date(u.resetAt) : null;
-        return { source: 'rowdy-usage', headline: Math.round(pct) + '% left', detail: u.used + ' of ' + u.limit + ' chats used this week', percentRemaining: pct, resetText: reset && !isNaN(reset) ? 'Resets ' + reset.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '', warning: u.warning || null };
+        var who = id.indexOf('github:') === 0 ? ' · GitHub account' : '';
+        return { source: 'rowdy-usage', headline: Math.round(pct) + '% left', detail: u.used + ' of ' + u.limit + ' chats used this week' + who, percentRemaining: pct, resetText: reset && !isNaN(reset) ? 'Resets ' + reset.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '', warning: u.warning || null };
       }).catch(function () { return local(); });
   }
   function checkUsage(opts) {
     opts = opts || {};
     var fetchImpl = opts.fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
     if (!fetchImpl) return Promise.resolve({ allowed: true });
-    var id = deviceId(opts.storage);
+    var id = usageId(opts);
     return postJson(fetchImpl, (opts.usageBase || USAGE_BASE) + '/chat/check', { userId: id }, { 'x-rowdy-user-id': id }, 8000)
       .then(function (r) { return r.status === 429 ? { allowed: false, message: r.data.message } : { allowed: true }; })
       .catch(function () { return { allowed: true }; });
   }
-  /* Always resolves { text, source, label, note }. Local answers are labeled. */
   function sendChat(opts) {
     opts = opts || {};
     var prompt = clean(opts.prompt);
