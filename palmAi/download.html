@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download — palmAi Space</title><meta name="description" content="Download palmAi Space desktop for Windows (.exe Setup and Portable), macOS and Linux.">
+<link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="assets/style.css"></head><body>
+<header class="site-nav"><div class="in"><a class="brand" href="index.html"><span class="logo">🌴</span> palmAi Space</a>
+<nav><a href="index.html">Home</a><a href="features.html">Features</a><a href="download.html" aria-current="page">Download</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav>
+<a class="btn" href="index.html">Open chat</a></div></header>
+<main class="page">
+<h1>Download palmAi Space</h1>
+<p class="lead">The desktop app is a distinct Electron build with its own three-pane layout, native menu and shortcuts — same Rowdy / PalmAI chat, same labeled answers, same usage card.</p>
+<div class="warn"><b>Unsigned builds:</b> these downloads are not code-signed. Windows SmartScreen and macOS Gatekeeper may warn on first launch. Only download from this page or the official GitHub release, and choose “More info → Run anyway” (Windows) or right-click → Open (macOS) if you trust the source.</div>
+<h2 id="releaseTitle">Latest palmAi release</h2>
+<p class="lead" id="releaseNote">Loading release assets from GitHub…</p>
+<div class="grid" id="assetGrid"></div>
+<h2>Which file do I need?</h2>
+<table><tr><th>Platform</th><th>File</th><th>Notes</th></tr>
+<tr><td>Windows</td><td><code>palmAi-Space-Setup-*.exe</code></td><td>Installer with Start-menu shortcut. Recommended.</td></tr>
+<tr><td>Windows</td><td><code>palmAi-Space-Portable-*.exe</code></td><td>Single-file portable app, no install.</td></tr>
+<tr><td>macOS</td><td><code>palmAi-Space-*.dmg</code> / <code>.zip</code></td><td>Drag to Applications. Unsigned — right-click → Open first time.</td></tr>
+<tr><td>Linux</td><td><code>palmAi-Space-*.AppImage</code></td><td><code>chmod +x</code> then run. Also .deb and .tar.gz builds.</td></tr></table>
+<h2>Prefer the browser?</h2>
+<p class="lead">No download needed — the full chat runs right here.</p>
+<p style="margin-top:22px"><a class="btn" href="index.html">Open palmAi Space in your browser</a></p>
+</main>
+<footer><div class="in"><span>🌴 palmAi Space by Palmy Flask Business</span><a href="features.html">Features</a><a href="download.html">Download</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="https://github.com/palmyflask/Card-a-Rowt/releases">All releases</a></div></footer>
+<script>
+(function(){
+  var grid=document.getElementById('assetGrid'),note=document.getElementById('releaseNote'),title=document.getElementById('releaseTitle');
+  function icon(n){return /\.exe$/.test(n)?'🪟':/\.(dmg|zip)$/.test(n)?'🍎':/\.(AppImage|deb|tar\.gz)$/.test(n)?'🐧':'📦';}
+  function mb(b){return (b/1048576).toFixed(1)+' MB';}
+  fetch('https://api.github.com/repos/palmyflask/Card-a-Rowt/releases?per_page=30')
+    .then(function(r){return r.json();})
+    .then(function(rels){
+      var rel=(rels||[]).find(function(x){return /^palmAi-v/.test(x.tag_name);});
+      if(!rel){note.textContent='No palmAi desktop release yet — check the GitHub releases page.';return;}
+      title.textContent='Latest palmAi release · '+rel.tag_name.replace('palmAi-','');
+      note.innerHTML='Published '+new Date(rel.published_at).toLocaleDateString()+'. Assets are unsigned. Full notes on <a href="'+rel.html_url+'">GitHub</a>.';
+      rel.assets.forEach(function(a){
+        var card=document.createElement('div');card.className='card';
+        card.innerHTML='<div class="big">'+icon(a.name)+'</div><h3>'+a.name+'</h3><p>'+mb(a.size)+' · '+a.download_count+' downloads</p><p style="margin-top:14px"><a class="btn" href="'+a.browser_download_url+'">Download</a></p>';
+        grid.appendChild(card);
+      });
+    })
+    .catch(function(){note.innerHTML='Could not load assets here — get them from <a href="https://github.com/palmyflask/Card-a-Rowt/releases">GitHub Releases</a>.';});
+})();
+</script>
+</body></html>
