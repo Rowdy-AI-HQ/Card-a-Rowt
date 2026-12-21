@@ -3,7 +3,7 @@
 **Card-a-Rowt** is the Rowdy app, owned by Jayden Imel — chat with Rowdy
 and deal from a real 52-card deck, on desktop, mobile, and the web.
 
-**Downloads:** https://github.com/palmyflask/Card-a-Rowt/releases
+**Downloads:** https://github.com/Rowdy-AI-HQ/Card-a-Rowt/releases
 
 ## The UI
 
@@ -31,7 +31,7 @@ labeled **“Local fallback — not AI.”** Local replies are never passed
 off as AI answers.
 
 The Cloudflare workers behind APIv2/APIv3 live in
-[palmyflask/Rowdy-Cloudflare](https://github.com/palmyflask/Rowdy-Cloudflare).
+[Rowdy-AI-HQ/Rowdy-Cloudflare](https://github.com/Rowdy-AI-HQ/Rowdy-Cloudflare).
 
 ## Desktop app ≠ Mobile app
 
@@ -70,15 +70,3 @@ or `/?platform=mobile` for the mobile layout in a browser.
 ## Releases
 
 The **Release** workflow (Actions → Release → Run workflow) tests the
-app, then publishes a GitHub Release with the Windows `.exe`, macOS
-`.dmg`/`.zip`, Linux AppImage/`.deb`/`.tar.gz`, and a
-`card-a-rowt-website-<version>.zip` of the website.
-
-## 🌴 palmAi Space (in `palmAi/`)
-
-A separate dark AI chat app by Palmy Flask Business lives in the [`palmAi/`](palmAi/) folder — Card-a-Rowt above is unchanged.
-
-- **Website (GitHub Pages):** https://palmyflask.github.io/Card-a-Rowt/ — Home chat, Features, Download, About, Contact
-- **Desktop app:** distinct Electron layout (icon rail + chats + inspector), released under `palmAi-v*` tags with Windows **Setup + Portable `.exe`**, macOS `.dmg`/`.zip`, and Linux AppImage/`.deb`/`.tar.gz` (**unsigned** builds)
-- **Chat:** top `palmAi ⌄` mode dropdown (palmAi / Codex / Business / Simple), “What can I help with?”, pill composer with mic, quick-start chips, sidebar chats, and a Usage remaining card. Answers run Rowdy APIv3 → APIv2 → PalmAI API → clearly labeled **Local fallback — not AI**.
-- **Docs:** [`palmAi/README.md`](palmAi/README.md)
