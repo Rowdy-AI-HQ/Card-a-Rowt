@@ -1,4 +1,5 @@
 name: release
+
 on:
   push:
     tags:
@@ -6,17 +7,19 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag, e.g. v0.2.0 or v0.2.0-beta.1"
+        description: "Release tag, e.g. v0.3.0"
         required: true
-        default: "v0.2.0"
+        default: "v0.3.0"
       channel:
         description: "Release channel"
         required: true
         type: choice
         options: [alpha, beta, rc, stable]
         default: stable
+
 permissions:
   contents: write
+
 jobs:
   build:
     name: build-${{ matrix.target }}
@@ -35,17 +38,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - name: Package desktop app
+          node-version: "20"
+      - name: Install (no scripts for speed/repro)
+        run: npm install --ignore-scripts
+      - name: Sync package version with tag
+        shell: bash
+        run: |
+          TAG="${{ inputs.version || github.ref_name }}"
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.argv[1].replace(/^v/,'');fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\\n')" "$TAG"
+      - name: Syntax check
+        run: npm run check
+      - name: Test
+        run: npm test
+      - name: Build desktop app (${{ matrix.target }})
+        shell: bash
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder --${{ matrix.target }} --publish never
-      - uses: actions/upload-artifact@v4
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
           name: card-a-rowt-${{ matrix.target }}
-          if-no-files-found: error
           path: |
             dist/*.exe
             dist/*.dmg
@@ -53,55 +66,45 @@ jobs:
             dist/*.AppImage
             dist/*.deb
             dist/*.tar.gz
+          if-no-files-found: error
+
   release:
+    name: Publish GitHub Release
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
-      - name: Package website channel zips
+      - name: Create website zip (web + mobile PWA)
+        shell: bash
         run: |
-          for channel in alpha beta rc stable; do
-            mkdir -p "website-$channel"
-            cp -r public src README.md package.json "website-$channel/"
-            printf 'Card-a-Rowt website\nchannel: %s\nversion: %s\n' "$channel" "${{ inputs.version || github.ref_name }}" > "website-$channel/CHANNEL.txt"
-            zip -r "artifacts/card-a-rowt-website-$channel.zip" "website-$channel"
-          done
-          ls -la artifacts
-      - name: Release metadata
-        id: meta
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          INPUT_VERSION: ${{ inputs.version }}
-          INPUT_CHANNEL: ${{ inputs.channel }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            tag="$INPUT_VERSION"; channel="$INPUT_CHANNEL"
-          else
-            tag="$REF_NAME"; channel="stable"
-            case "$tag" in *alpha*) channel="alpha";; *beta*) channel="beta";; *rc*) channel="rc";; esac
-          fi
-          if [ "$channel" = "stable" ]; then prerelease="false"; else prerelease="true"; fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-      - uses: softprops/action-gh-release@v2
+          TAG="${{ inputs.version || github.ref_name }}"
+          mkdir -p artifacts
+          zip -r "artifacts/card-a-rowt-website-${TAG}.zip" public src docs README.md package.json
+          ls -lh artifacts
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: Card-a-Rowt ${{ steps.meta.outputs.tag }} (${{ steps.meta.outputs.channel }})
-          prerelease: ${{ steps.meta.outputs.prerelease }}
+          tag_name: ${{ inputs.version || github.ref_name }}
+          name: Card-a-Rowt ${{ inputs.version || github.ref_name }}
+          prerelease: ${{ inputs.channel != 'stable' && inputs.channel != '' }}
           generate_release_notes: true
           body: |
-            Card-a-Rowt desktop and website downloads by Jayden Imel.
+            ## Card-a-Rowt ${{ inputs.version || github.ref_name }}
 
-            - Windows: .exe installer and portable .exe
-            - macOS: .dmg and .zip
-            - Linux: .AppImage, .deb and .tar.gz
-            - Website: card-a-rowt-website-alpha.zip, -beta.zip, -rc.zip, -stable.zip
+            ChatGPT-like original UI: **sidebar chats, message thread, composer**, plus an **✦ AI Mode** button to chat with Rowdy.
 
-            Builds are unsigned, so SmartScreen/Gatekeeper may warn on first launch.
+            - **AI Mode:** `POST /chat` to APIv3 first, then APIv2; replies are labeled with the API that answered. If both are unreachable you get a clearly labeled **Local fallback — not AI** reply.
+            - **Desktop app (this release's .exe/.dmg/AppImage):** Electron full three-column layout — always-open chat sidebar, messages, deck inspector, native menu and shortcuts.
+            - **Mobile app (different layout):** responsive/installable PWA with a slide-over chat drawer, bottom navigation (Chats · AI Mode · Cards), and the deck as its own Cards view. See `docs/DESKTOP-VS-MOBILE.md` in the website zip.
+
+            ### Downloads
+            - Windows: `Card-a-Rowt-Setup-*.exe` (installer) or `Card-a-Rowt-Portable-*.exe`
+            - macOS: `Card-a-Rowt-*.dmg` or `.zip`
+            - Linux: `Card-a-Rowt-*.AppImage`, `.deb`, or `.tar.gz`
+            - Website/mobile PWA: `card-a-rowt-website-*.zip` (unzip, then `npm start`)
           files: artifacts/*
