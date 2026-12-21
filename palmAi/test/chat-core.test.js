@@ -28,16 +28,16 @@ test('extractReply handles common shapes and placeholder detection', () => {
   assert.equal(C.isPlaceholder('A real answer'), false);
 });
 
-test('sendChat prefers Rowdy APIv3 and labels it', async () => {
+test('sendChat prefers Rowdy APIv2 Workers AI and labels it', async () => {
   const calls = [];
-  const fetchImpl = (url) => { calls.push(url); return jsonRes({ reply: 'Rowdy says hi' }); };
+  const fetchImpl = (url) => { calls.push(url); return jsonRes({ reply: 'Rowdy says hi', ai: true }); };
   const r = await C.sendChat({ prompt: 'hello', fetchImpl });
   assert.equal(r.source, 'rowdy');
-  assert.equal(r.label, 'Rowdy · APIv3');
-  assert.match(calls[0], /apiv3\.areturns13\.workers\.dev\/chat$/);
+  assert.equal(r.label, 'Rowdy · APIv2 · Workers AI');
+  assert.match(calls[0], /apiv2\.areturns13\.workers\.dev\/chat$/);
 });
 
-test('sendChat falls through APIv2, PalmAI placeholder, then labeled local', async () => {
+test('sendChat falls through APIv3, PalmAI placeholder, then labeled local', async () => {
   const fetchImpl = (url) => {
     if (url.includes('/v1/keys')) return jsonRes({ key: 'palm_test' });
     if (url.includes('/v1/chat')) return jsonRes({ reply: 'Hello from PalmAI API!' });
