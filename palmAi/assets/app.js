@@ -15,14 +15,7 @@
   function active() { return chats.find(function (c) { return c.id === activeId; }) || null; }
   function save() { store.set('palmai-space-chats', chats); store.set('palmai-space-active', activeId); store.set('palmai-space-mode', mode); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function renderUsage() {
-    C.fetchUsage({ storage: localStorage }).then(function (u) {
-      $('#usageHeadline').textContent = u.headline;
-      $('#usageText').textContent = u.detail;
-      $('#usageBar').style.width = u.percentRemaining + '%';
-      $('#usageNote').textContent = (u.warning ? u.warning + ' · ' : '') + (u.resetText || '');
-    });
-  }
+  /* Usage backend (rowdy-usage.areturns13.workers.dev) is checked/counted in send() via C.checkUsage; no visible usage card. */
   function renderSidebar() {
     var list = $('#chatList'); list.innerHTML = '';
     if (!chats.length) list.appendChild(el('p', 'side-label', 'No chats yet — start one below.'));
@@ -54,7 +47,7 @@
     $('#stage').scrollTop = $('#stage').scrollHeight;
   }
   function renderMode() { $('#modeLabel').textContent = C.modeById(mode).label; }
-  function renderAll() { renderSidebar(); renderThread(); renderMode(); renderUsage(); }
+  function renderAll() { renderSidebar(); renderThread(); renderMode(); }
   function newChat() { activeId = null; save(); renderAll(); $('#composer').value = ''; autoGrow(); $('#composer').focus(); closeSidebar(); }
   function closeSidebar() { $('#sidebar').classList.remove('open'); $('#scrim').hidden = true; }
   function syncSend() { $('#sendBtn').disabled = busy || !$('#composer').value.trim(); }
@@ -70,7 +63,7 @@
       if (c.messages.length === 1) c.title = C.titleFrom(text);
       $('#composer').value = ''; autoGrow(); save(); renderAll();
       if (!gate.allowed) {
-        c.messages.push({ role: 'assistant', text: gate.message || 'Weekly chat limit reached. Your usage resets soon — see the usage card.', source: 'local', label: 'Usage limit', note: 'Rowdy usage worker reported the weekly limit.' });
+        c.messages.push({ role: 'assistant', text: gate.message || 'Weekly chat limit reached. Your usage resets soon.', source: 'local', label: 'Usage limit', note: 'Rowdy usage worker reported the weekly limit.' });
         busy = false; save(); renderAll(); syncSend(); return;
       }
       var wait = el('div', 'msg assistant typing', 'palmAi is thinking…');
