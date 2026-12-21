@@ -30,7 +30,7 @@ jobs:
         with:
           enablement: true
       - name: Upload palmAi folder as the site
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: palmAi
       - name: Deploy to GitHub Pages
