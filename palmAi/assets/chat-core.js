@@ -125,7 +125,7 @@
       return postJson(fetchImpl, bases[i].base.replace(/\/$/, '') + '/chat', { message: message }, null, opts.timeoutMs)
         .then(function (r) {
           var reply = r.ok ? extractReply(r.data) : '';
-          if (reply && !isPlaceholder(reply)) return { text: reply, source: 'rowdy', label: bases[i].label, note: 'Answered by the ' + bases[i].label + ' API.' };
+          if (reply && r.data && r.data.ai === true && !isPlaceholder(reply)) return { text: reply, source: 'rowdy', label: bases[i].label, note: 'Answered by the ' + bases[i].label + ' API.' };
           return tryRowdy(i + 1);
         }).catch(function () { return tryRowdy(i + 1); });
     };
@@ -139,7 +139,7 @@
         return postJson(fetchImpl, base + '/v1/chat', { message: message, mode: opts.mode || 'palmai' }, k ? { Authorization: 'Bearer ' + k } : null, opts.timeoutMs);
       }).then(function (r) {
         var reply = r.ok ? extractReply(r.data) : '';
-        if (reply && !isPlaceholder(reply)) return { text: reply, source: 'palmai-api', label: 'PalmAI API', note: 'Answered by the PalmAI API.' };
+        if (reply && r.data && r.data.ai === true && !isPlaceholder(reply)) return { text: reply, source: 'palmai-api', label: 'PalmAI API', note: 'Answered by the PalmAI API.' };
         throw new Error(reply ? 'placeholder' : 'empty');
       });
     };
