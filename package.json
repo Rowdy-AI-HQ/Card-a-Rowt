@@ -1,16 +1,36 @@
 {
   "name": "card-a-rowt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Card-a-Rowt — the Rowdy app by Jayden Imel.",
+  "description": "Card-a-Rowt - the Rowdy card app by Jayden Imel.",
   "author": "Jayden Imel <palmyflask@outlook.com>",
   "homepage": "https://palmyflask.github.io/Rowdy-Website/",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/palmyflask/Card-a-Rowt.git"
-  },
+  "repository": { "type": "git", "url": "https://github.com/palmyflask/Card-a-Rowt.git" },
+  "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
-    "start": "npx --yes serve public",
-    "check": "node --check src/app.js"
-  }
+    "start": "node src/server.js",
+    "check": "node --check src/app.js",
+    "desktop": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.jaydenimel.cardarowt",
+    "productName": "Card-a-Rowt",
+    "files": ["public/**", "src/**", "electron/**", "package.json"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["nsis", "portable"], "artifactName": "Card-a-Rowt-Setup-${version}-${arch}.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "mac": { "target": ["dmg", "zip"], "category": "public.app-category.games", "artifactName": "Card-a-Rowt-${version}-mac-${arch}.${ext}" },
+    "linux": { "target": ["AppImage", "deb", "tar.gz"], "category": "Game", "artifactName": "Card-a-Rowt-${version}-linux-${arch}.${ext}" }
+  },
+  "engines": { "node": ">=18" }
 }
