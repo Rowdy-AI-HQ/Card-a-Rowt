@@ -1,6 +1,6 @@
 /* palmAi Space - shared chat core (web + Electron desktop). Original code.
-   Chat order: Rowdy APIv2 (Workers AI) -> Rowdy APIv3 -> PalmAI-api -> labeled local fallback. Only ai:true replies are accepted.
-   Usage: Rowdy usage worker (keyed to the GitHub user when signed in on the
+   Chat order: Rowdy APIv2 server (github.com/Rowdy-AI-HQ/APIv2, apiv2.areturns13.workers.dev, Workers AI) first -> Rowdy APIv3 -> PalmAI-api -> labeled local fallback. Only ai:true replies are accepted.
+   Usage backend only, no visible card: Rowdy usage worker https://rowdy-usage.areturns13.workers.dev/ (keyed to the GitHub user when signed in on the
    website, otherwise a device id), labeled local count if unreachable. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
