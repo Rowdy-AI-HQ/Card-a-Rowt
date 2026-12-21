@@ -2,7 +2,7 @@
 // Cards/health use APIv2. AI Mode chat tries APIv3 /chat first, then
 // APIv2 /chat. If both fail, chat() throws and the UI shows a clearly
 // labeled local fallback (see src/chat.js) — never a fake AI reply.
-import { buildDeck } from './deck.js';
+import { buildDeck, filterCards } from './deck.js';
 
 export const APIV2_BASE_URL = 'https://apiv2.areturns13.workers.dev';
 export const APIV3_BASE_URL = 'https://apiv3.areturns13.workers.dev';
@@ -54,21 +54,15 @@ export function createApiClient(options) {
     version: () => request('/version'),
     async cards(filter) {
       const params = new URLSearchParams();
-      if (filter && filter.suit) params.set('suit', filter.suit);
+      if (filter && filter.suit) params.set('suit', String(filter.suit).toLowerCase());
       if (filter && filter.q) params.set('q', filter.q);
       const query = params.toString() ? '?' + params.toString() : '';
       try {
         const body = await request('/cards' + query);
-        if (Array.isArray(body.cards) && body.cards.length) return { cards: body.cards, source: 'api' };
+        if (Array.isArray(body.cards) && body.cards.length) return { cards: body.cards, source: 'APIv2' };
         throw new Error('empty_cards');
       } catch {
-        let cards = buildDeck();
-        if (filter && filter.suit) cards = cards.filter((c) => c.suit === filter.suit);
-        if (filter && filter.q) {
-          const q = String(filter.q).toLowerCase();
-          cards = cards.filter((c) => (c.rank + ' of ' + c.suit).toLowerCase().includes(q));
-        }
-        return { cards, source: 'local' };
+        return { cards: filterCards(buildDeck(), filter || {}), source: 'built-in deck (offline)' };
       }
     },
     // AI Mode: APIv3 /chat -> APIv2 /chat -> throw (UI labels local fallback).
