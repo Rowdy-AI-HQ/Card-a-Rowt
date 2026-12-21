@@ -1,0 +1,62 @@
+{
+  "name": "palmai-space",
+  "version": "1.0.0",
+  "private": true,
+  "description": "palmAi Space — dark AI chat website and Electron desktop app by Palmy Flask Business.",
+  "author": "Palmy Flask Business",
+  "license": "MIT",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check assets/chat-core.js && node --check assets/app.js && node --check electron/main.cjs && node --check electron/preload.cjs",
+    "test": "node --test test/",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.palmyflask.palmai.space",
+    "productName": "palmAi Space",
+    "asar": true,
+    "files": [
+      "electron/**",
+      "desktop/**",
+      "assets/**",
+      "index.html",
+      "features.html",
+      "download.html",
+      "about.html",
+      "contact.html",
+      "package.json"
+    ],
+    "directories": { "output": "dist" },
+    "win": {
+      "target": ["nsis", "portable"],
+      "artifactName": "palmAi-Space-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "palmAi-Space-Setup-${version}-${arch}.${ext}",
+      "shortcutName": "palmAi Space"
+    },
+    "portable": {
+      "artifactName": "palmAi-Space-Portable-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": ["dmg", "zip"],
+      "category": "public.app-category.productivity",
+      "artifactName": "palmAi-Space-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "target": ["AppImage", "deb", "tar.gz"],
+      "category": "Utility",
+      "artifactName": "palmAi-Space-${version}-${arch}.${ext}"
+    }
+  }
+}
