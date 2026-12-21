@@ -1,0 +1,112 @@
+name: palmAi Space Release
+
+# Separate from the Card-a-Rowt release workflow: palmAi tags are palmAi-v*
+# so existing Card-a-Rowt v* releases are never touched.
+on:
+  push:
+    tags:
+      - "palmAi-v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag, e.g. palmAi-v1.0.0"
+        required: true
+        default: "palmAi-v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build palmAi Space (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+          - os: ubuntu-latest
+            target: linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: palmAi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Sync package version with tag
+        shell: bash
+        run: |
+          TAG="${{ inputs.version || github.ref_name }}"
+          VERSION="${TAG#palmAi-v}"
+          VERSION="${VERSION#v}"
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')" "$VERSION"
+          echo "Building palmAi Space $VERSION"
+      - name: Syntax check
+        run: npm run check
+      - name: Test
+        run: npm test
+      - name: Build desktop app (${{ matrix.target }}, unsigned)
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --${{ matrix.target }} --publish never
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: palmai-space-${{ matrix.target }}
+          path: |
+            palmAi/dist/*.exe
+            palmAi/dist/*.dmg
+            palmAi/dist/*.zip
+            palmAi/dist/*.AppImage
+            palmAi/dist/*.deb
+            palmAi/dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish palmAi Space GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create website zip
+        shell: bash
+        run: |
+          TAG="${{ inputs.version || github.ref_name }}"
+          mkdir -p artifacts
+          zip -r "artifacts/palmAi-Space-website-${TAG}.zip" palmAi/index.html palmAi/features.html palmAi/download.html palmAi/about.html palmAi/contact.html palmAi/assets palmAi/README.md
+          ls -lh artifacts
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version || github.ref_name }}
+          name: palmAi Space ${{ inputs.version || github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ## palmAi Space ${{ inputs.version || github.ref_name }}
+
+            Dark AI chat by Palmy Flask Business — website plus a distinct Electron desktop app, living in the `palmAi/` folder of Card-a-Rowt. Card-a-Rowt itself is unchanged.
+
+            - **Chat:** Rowdy APIv3, then APIv2, then PalmAI API, then a clearly labeled **Local fallback — not AI**. Every answer shows its source.
+            - **Modes:** palmAi, palmAi Codex, palmAi Business, palmAi Simple. Quick-start chips, sidebar chats, mic, file attach, usage-remaining card.
+            - **Website:** https://palmyflask.github.io/Card-a-Rowt/ (Home, Features, Download, About, Contact)
+
+            ### Downloads (unsigned builds)
+            These builds are **not code-signed**. Windows SmartScreen / macOS Gatekeeper may warn on first launch.
+            - Windows: `palmAi-Space-Setup-*.exe` (installer) or `palmAi-Space-Portable-*.exe`
+            - macOS: `palmAi-Space-*.dmg` or `.zip`
+            - Linux: `palmAi-Space-*.AppImage`, `.deb`, or `.tar.gz`
+            - Website: `palmAi-Space-website-*.zip`
+          files: artifacts/*
