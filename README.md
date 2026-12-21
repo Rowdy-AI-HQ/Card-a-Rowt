@@ -1,21 +1,59 @@
 # Card-a-Rowt
 
-**Card-a-Rowt** is the app side of Rowdy — one app and website by Jayden Imel.
+**Card-a-Rowt** is the Rowdy app, owned by Jayden Imel — a real card app
+for the web and desktop: draw, deal, shuffle and browse a 52-card deck,
+check APIv2 health, and chat with Rowdy.
 
-## Layout
+**Downloads:** https://github.com/palmyflask/Card-a-Rowt/releases
 
-- `src/app.js` — app behavior, including the APIv2 health check
-- `public/index.html` — the app page
-- `docs/getting-started.md` — getting started guide
-- `package.json` — project manifest and scripts
+## What it does
+
+- Deals from the live deck at APIv2 `GET /cards`
+  (https://apiv2.areturns13.workers.dev/cards), with a built-in 52-card
+  deck as an offline fallback — the UI labels the deck source.
+- Draw a card, deal 5, shuffle, reset; browse/filter the deck by suit
+  and search.
+- API status pill from APIv2 `GET /health`.
+- Rowdy chat through APIv2 `POST /chat`.
 
 ## Run it
 
 ```sh
-npm start
+npm start          # web app at http://localhost:3000 (no install needed)
+npm test           # deck, API client, app state and server tests
+npm install        # desktop + packaging dependencies (Electron)
+npm run desktop    # desktop app
 ```
 
-Then open the local address it prints. To sanity-check the source: `npm run check`.
+## Releases
+
+Release builds are produced by `.github/workflows/release.yml`
+(tag push `v*` or manual dispatch with a version + channel) and
+published to GitHub Releases:
+
+- **Windows:** `.exe` installer (NSIS) and portable `.exe`
+- **macOS:** `.dmg` and `.zip`
+- **Linux:** `.AppImage`, `.deb` and `.tar.gz`
+- **Website zips:** `card-a-rowt-website-alpha.zip`, `-beta.zip`,
+  `-rc.zip` and `-stable.zip` (the web app per release channel, each
+  with a `CHANNEL.txt` manifest)
+
+Builds are unsigned (no code-signing certificate configured), so
+Windows SmartScreen / macOS Gatekeeper may warn on first launch.
+
+Local packaging: `npm run dist:win`, `npm run dist:mac`,
+`npm run dist:linux` (electron-builder config lives in `package.json`).
+
+## Layout
+
+- `public/index.html` — app UI
+- `src/app.js` — app state + UI wiring
+- `src/deck.js` — deck building, shuffling, filtering
+- `src/api-client.js` — APIv2 client (health, version, cards, chat)
+- `src/server.js` — static web server (`npm start`)
+- `electron/main.cjs` — desktop entry point
+- `test/card.test.js` — tests
+- `docs/app.md` — app documentation
 
 ## Rowdy ecosystem
 
