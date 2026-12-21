@@ -50,3 +50,9 @@ The website is plain HTML/CSS/JS — open `index.html` or serve this folder with
 | `../.github/workflows/palmAi-release.yml` | Release build on `palmAi-v*` tags (separate from Card-a-Rowt `v*` releases) |
 
 Original code. MIT license (see repository).
+
+## Sign in with GitHub or Google (app + website, not dashboard)
+
+Both buttons appear in the website and desktop app (`assets/auth.js`), with avatar/name/logout once signed in, and usage keyed to `github:<id>` / `google:<id>`. OAuth runs through PalmAI-api (`/auth/github`, `/auth/google`).
+
+**Current state (verified 2026-12-21): setup needed, no fake login.** Both providers still use placeholder client IDs in the worker, so each button opens an honest setup dialog instead of a broken OAuth page. To activate: create GitHub + Google OAuth apps with callbacks `https://palmai-api.areturns13.workers.dev/auth/github/callback` and `.../auth/google/callback`, set `GITHUB_CLIENT_ID/SECRET` and `GOOGLE_CLIENT_ID/SECRET` in Cloudflare, implement the callbacks to redirect back with `#palmai_user=<urlencoded JSON>`, and have `GET /auth/status` return `{"githubConfigured":true,"googleConfigured":true}`. Buttons then activate automatically.
