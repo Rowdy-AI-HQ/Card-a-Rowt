@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>palmAi Space — What can I help with?</title>
+<meta name="description" content="palmAi Space is a calm, dark AI chat app by Palmy Flask Business. Chat in your browser or download the desktop app for Windows, macOS and Linux.">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="sidebar" id="sidebar" aria-label="Chats and navigation">
+    <div class="brand"><span class="logo" aria-hidden="true">🌴</span> palmAi Space</div>
+    <button class="new-chat" id="newChatBtn"><span aria-hidden="true">✎</span> New chat</button>
+    <div class="side-label">Chats</div>
+    <nav class="chat-list" id="chatList" aria-label="Saved chats"></nav>
+    <a class="side-link" href="features.html">Features</a>
+    <a class="side-link" href="download.html">Download desktop app</a>
+    <a class="side-link" href="about.html">About</a>
+    <a class="side-link" href="contact.html">Contact</a>
+    <div class="usage-card" aria-label="Usage remaining">
+      <b>Usage remaining</b>
+      <p class="headline" id="usageHeadline">—</p>
+      <p id="usageText">Checking usage…</p>
+      <div class="usage-bar"><i id="usageBar" style="width:100%"></i></div>
+      <p id="usageNote"></p>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" aria-label="Open sidebar">☰</button>
+      <button class="mode-btn" id="modeBtn" aria-haspopup="true" aria-label="Choose palmAi mode">
+        <span id="modeLabel">palmAi</span><span class="chev" aria-hidden="true">⌄</span>
+      </button>
+      <div class="mode-menu" id="modeMenu" hidden role="menu" aria-label="palmAi modes"></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="shareBtn" title="Share or copy this chat" aria-label="Share or copy this chat">⤴</button>
+      <button class="icon-btn" id="settingsBtn" title="API settings" aria-label="API settings">⚙</button>
+      <button class="icon-btn" id="newChatTop" title="New chat" aria-label="New chat">✎</button>
+    </header>
+    <section class="stage" id="stage">
+      <div class="hero" id="hero"><h1>What can I help with?</h1></div>
+      <div class="thread" id="thread" hidden aria-live="polite"></div>
+    </section>
+    <div class="composer-wrap">
+      <form class="composer" onsubmit="return false">
+        <button type="button" class="plus-btn" id="plusBtn" title="Attach a text file" aria-label="Attach a text file">+</button>
+        <input type="file" id="fileInput" accept=".txt,.md,.csv,.json" hidden>
+        <textarea id="composer" rows="1" placeholder="Message palmAi" aria-label="Message palmAi"></textarea>
+        <button type="button" class="mic-btn" id="micBtn" title="Voice input" aria-label="Voice input">🎙</button>
+        <button type="button" class="send-btn" id="sendBtn" title="Send" aria-label="Send message" disabled>↑</button>
+      </form>
+      <div class="chips" id="chips" aria-label="Quick starts"></div>
+      <p class="disclaimer">palmAi can make mistakes. Check important information. Every answer is labeled with its source — Rowdy, PalmAI API, or Local fallback.</p>
+    </div>
+  </main>
+</div>
+<dialog id="settingsDlg" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">API settings</h2>
+  <p>palmAi Space chats through the Rowdy API (APIv3, then APIv2), then the PalmAI API, then a clearly labeled local fallback. If you have your own PalmAI API key you can paste it here; otherwise a free browser-local key is provisioned automatically. Keys stay in this browser.</p>
+  <form class="form" method="dialog">
+    <label>PalmAI API key (optional) <input id="apiKeyInput" type="password" placeholder="palm_…" autocomplete="off"></label>
+    <div style="display:flex;gap:10px">
+      <button type="button" class="btn" id="settingsSave">Save</button>
+      <button type="submit" class="btn ghost">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<script src="assets/chat-core.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
