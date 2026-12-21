@@ -63,7 +63,7 @@
       .then(function (data) { return { github: isConfigured(data, 'github'), google: isConfigured(data, 'google'), data: data }; })
       .catch(function () { return { github: false, google: false }; });
   }
-  var api = { API_BASE: API_BASE, PROVIDERS: PROVIDERS, parseAuthReturn: parseAuthReturn, isConfigured: isConfigured, usageUserId: usageUserId, loginUrl: loginUrl, checkStatus: checkStatus };
+  var api = { API_BASE: API_BASE, PROVIDERS: PROVIDERS, parseAuthReturn: parseAuthReturn, isConfigured: isConfigured, usageUserId: usageUserId, loginUrl: loginUrl, checkStatus: checkStatus, setupSteps: setupSteps, SITE_URL: SITE_URL };
   if (typeof document === 'undefined') return api;
   function storedUser() {
     try { return JSON.parse(localStorage.getItem(USER_KEY) || localStorage.getItem('palmai-github-user') || 'null'); } catch (e) { return null; }
