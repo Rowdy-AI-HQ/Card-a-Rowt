@@ -1,0 +1,107 @@
+name: release
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release tag, e.g. v0.2.0 or v0.2.0-beta.1"
+        required: true
+        default: "v0.2.0"
+      channel:
+        description: "Release channel"
+        required: true
+        type: choice
+        options: [alpha, beta, rc, stable]
+        default: stable
+permissions:
+  contents: write
+jobs:
+  build:
+    name: build-${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+          - os: ubuntu-latest
+            target: linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Package desktop app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: card-a-rowt-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.tar.gz
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Package website channel zips
+        run: |
+          for channel in alpha beta rc stable; do
+            mkdir -p "website-$channel"
+            cp -r public src README.md package.json "website-$channel/"
+            printf 'Card-a-Rowt website\nchannel: %s\nversion: %s\n' "$channel" "${{ inputs.version || github.ref_name }}" > "website-$channel/CHANNEL.txt"
+            zip -r "artifacts/card-a-rowt-website-$channel.zip" "website-$channel"
+          done
+          ls -la artifacts
+      - name: Release metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="$INPUT_VERSION"; channel="$INPUT_CHANNEL"
+          else
+            tag="$REF_NAME"; channel="stable"
+            case "$tag" in *alpha*) channel="alpha";; *beta*) channel="beta";; *rc*) channel="rc";; esac
+          fi
+          if [ "$channel" = "stable" ]; then prerelease="false"; else prerelease="true"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Card-a-Rowt ${{ steps.meta.outputs.tag }} (${{ steps.meta.outputs.channel }})
+          prerelease: ${{ steps.meta.outputs.prerelease }}
+          generate_release_notes: true
+          body: |
+            Card-a-Rowt desktop and website downloads by Jayden Imel.
+
+            - Windows: .exe installer and portable .exe
+            - macOS: .dmg and .zip
+            - Linux: .AppImage, .deb and .tar.gz
+            - Website: card-a-rowt-website-alpha.zip, -beta.zip, -rc.zip, -stable.zip
+
+            Builds are unsigned, so SmartScreen/Gatekeeper may warn on first launch.
+          files: artifacts/*
