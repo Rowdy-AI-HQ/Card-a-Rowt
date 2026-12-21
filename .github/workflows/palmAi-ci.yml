@@ -1,0 +1,38 @@
+name: palmAi Space CI
+
+on:
+  push:
+    paths:
+      - "palmAi/**"
+      - ".github/workflows/palmAi-*.yml"
+  pull_request:
+    paths:
+      - "palmAi/**"
+      - ".github/workflows/palmAi-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: palmAi check + test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: palmAi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax check
+        run: npm run check
+      - name: Test
+        run: npm test
+      - name: Verify site pages exist
+        run: |
+          for f in index.html features.html download.html about.html contact.html desktop/index.html assets/chat-core.js assets/app.js assets/style.css; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          echo "palmAi Space site + desktop files present"
