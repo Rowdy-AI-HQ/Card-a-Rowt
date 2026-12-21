@@ -1,8 +1,8 @@
 {
   "name": "card-a-rowt",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
-  "description": "Card-a-Rowt - the Rowdy card app by Jayden Imel. Chat with Rowdy in AI Mode; desktop Electron app and mobile PWA have distinct layouts.",
+  "description": "Card-a-Rowt - the Rowdy card app by Jayden Imel. Chat with Rowdy in AI Mode with weekly usage card; desktop Electron app and mobile PWA have distinct layouts.",
   "author": "Jayden Imel <palmyflask@outlook.com>",
   "homepage": "https://palmyflask.github.io/Rowdy-Website/",
   "repository": { "type": "git", "url": "https://github.com/palmyflask/Card-a-Rowt.git" },
@@ -10,7 +10,7 @@
   "main": "electron/main.cjs",
   "scripts": {
     "start": "node src/server.js",
-    "check": "node --check src/app.js && node --check src/api-client.js && node --check src/chat.js && node --check src/server.js",
+    "check": "node --check src/app.js && node --check src/api-client.js && node --check src/chat.js && node --check src/usage.js && node --check src/server.js",
     "desktop": "electron .",
     "test": "node --test",
     "dist": "electron-builder",
