@@ -1,69 +1,75 @@
 # Card-a-Rowt
 
-**Card-a-Rowt** is the Rowdy app, owned by Jayden Imel — a real card app
-for the web and desktop: draw, deal, shuffle and browse a 52-card deck,
-check APIv2 health, and chat with Rowdy.
+**Card-a-Rowt** is the Rowdy app, owned by Jayden Imel — chat with Rowdy
+and deal from a real 52-card deck, on desktop, mobile, and the web.
 
 **Downloads:** https://github.com/palmyflask/Card-a-Rowt/releases
 
-## What it does
+## The UI
 
-- Deals from the live deck at APIv2 `GET /cards`
-  (https://apiv2.areturns13.workers.dev/cards), with a built-in 52-card
-  deck as an offline fallback — the UI labels the deck source.
-- Draw a card, deal 5, shuffle, reset; browse/filter the deck by suit
-  and search.
-- API status pill from APIv2 `GET /health`.
-- Rowdy chat through APIv2 `POST /chat`.
+An original ChatGPT-like layout (no copied branding):
+
+- **Sidebar chats** — New chat, search, and your saved conversations
+  (stored only on your device), each deletable.
+- **Messages** — a clean thread with Rowdy/You avatars, typing
+  indicator, and a source label on every Rowdy reply.
+- **Composer** — auto-growing message box, `Enter` to send,
+  `Shift+Enter` for a new line, and suggestion cards on an empty chat.
+- **✦ AI Mode button** — in the sidebar, the composer, and the mobile
+  bottom nav. Turns Rowdy AI chat on/off per chat.
+
+## AI Mode
+
+With AI Mode on, sending a message calls:
+
+1. `POST https://apiv3.areturns13.workers.dev/chat` (APIv3 gateway)
+2. `POST https://apiv2.areturns13.workers.dev/chat` (APIv2, if v3 fails)
+
+Each reply is labeled `Rowdy · APIv3` or `Rowdy · APIv2`. If both APIs
+are unreachable — or AI Mode is off — you get an on-device helper reply
+labeled **“Local fallback — not AI.”** Local replies are never passed
+off as AI answers.
+
+The Cloudflare workers behind APIv2/APIv3 live in
+[palmyflask/Rowdy-Cloudflare](https://github.com/palmyflask/Rowdy-Cloudflare).
+
+## Desktop app ≠ Mobile app
+
+They share chats, deck, and AI Mode logic, but the layouts are
+different on purpose — see
+[docs/DESKTOP-VS-MOBILE.md](docs/DESKTOP-VS-MOBILE.md).
+
+- **Desktop (.exe/.dmg/AppImage, Electron):** full three-column layout
+  — always-open chat sidebar, messages, and a deck inspector on the
+  right — in a large window with a native menu and shortcuts
+  (`Ctrl/Cmd+Shift+O` new chat, `Ctrl/Cmd+K` search).
+- **Mobile (responsive/PWA):** single column, slide-over chat drawer,
+  bottom navigation (**Chats · ✦ AI Mode · Cards**), the deck as its
+  own Cards view, installable to the home screen, offline app shell
+  via service worker.
+
+## Cards
+
+Deals from the live deck at APIv2 `GET /cards`, with a built-in 52-card
+deck as an offline fallback. Draw a card, filter by suit, and search.
+API status comes from APIv2 `GET /health`.
 
 ## Run it
 
 ```sh
 npm start          # web app at http://localhost:3000 (no install needed)
-npm test           # deck, API client, app state and server tests
-npm install        # desktop + packaging dependencies (Electron)
-npm run desktop    # desktop app
+npm test           # deck, API, AI Mode fallback, desktop vs mobile tests
+npm run check      # syntax check
+npm run desktop    # Electron desktop app (needs npm install)
+npm run dist:win   # build Windows .exe (also dist:mac, dist:linux)
 ```
+
+Open `http://localhost:3000/?platform=desktop` for the desktop layout
+or `/?platform=mobile` for the mobile layout in a browser.
 
 ## Releases
 
-Release builds are produced by `.github/workflows/release.yml`
-(tag push `v*` or manual dispatch with a version + channel) and
-published to GitHub Releases:
-
-- **Windows:** `.exe` installer (NSIS) and portable `.exe`
-- **macOS:** `.dmg` and `.zip`
-- **Linux:** `.AppImage`, `.deb` and `.tar.gz`
-- **Website zips:** `card-a-rowt-website-alpha.zip`, `-beta.zip`,
-  `-rc.zip` and `-stable.zip` (the web app per release channel, each
-  with a `CHANNEL.txt` manifest)
-
-Builds are unsigned (no code-signing certificate configured), so
-Windows SmartScreen / macOS Gatekeeper may warn on first launch.
-
-Local packaging: `npm run dist:win`, `npm run dist:mac`,
-`npm run dist:linux` (electron-builder config lives in `package.json`).
-
-## Layout
-
-- `public/index.html` — app UI
-- `src/app.js` — app state + UI wiring
-- `src/deck.js` — deck building, shuffling, filtering
-- `src/api-client.js` — APIv2 client (health, version, cards, chat)
-- `src/server.js` — static web server (`npm start`)
-- `electron/main.cjs` — desktop entry point
-- `test/card.test.js` — tests
-- `docs/app.md` — app documentation
-
-## Rowdy ecosystem
-
-- Website: [Rowdy-Website](https://github.com/palmyflask/Rowdy-Website) · [Live site](https://palmyflask.github.io/Rowdy-Website/)
-- App: [Card-a-Rowt](https://github.com/palmyflask/Card-a-Rowt)
-- Cloudflare service: [APIv2](https://github.com/palmyflask/APIv2)
-- Gateway: [APIv3](https://github.com/palmyflask/APIv3)
-- Runner: [APIv30](https://github.com/palmyflask/APIv30)
-- AI module: [Rowdy](https://github.com/palmyflask/Rowdy)
-
-## Owner
-
-Jayden Imel · [github.com/palmyflask](https://github.com/palmyflask) · palmyflask@outlook.com
+The **Release** workflow (Actions → Release → Run workflow) tests the
+app, then publishes a GitHub Release with the Windows `.exe`, macOS
+`.dmg`/`.zip`, Linux AppImage/`.deb`/`.tar.gz`, and a
+`card-a-rowt-website-<version>.zip` of the website.
