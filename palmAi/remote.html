@@ -1,84 +1,95 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Remote — palmAi</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remote — RowdyX</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
-<style>*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;min-height:100vh}main{max-width:900px;margin:auto;padding:18px 16px 110px}
-.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.remoteBtn{background:#171717;color:#fff;border:1px solid #2c2c2c;border-radius:999px;padding:10px 16px;font-size:16px;cursor:pointer}.status{color:#a3a3a3;font-size:14px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#737373;margin-right:6px}.dot.on{background:#22c55e}
-h2{font-size:15px;color:#a3a3a3;font-weight:600;margin:28px 0 10px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.card{background:#111;border:1px solid #262626;border-radius:16px;padding:14px;color:#fff;text-align:left;cursor:pointer}.card small{color:#a3a3a3;display:block;margin-top:4px}
-.recent{list-style:none;padding:0;margin:0}.recent li{display:flex;justify-content:space-between;gap:10px;padding:13px 2px;border-bottom:1px solid #1c1c1c}.recent span{color:#a3a3a3;font-size:13px}
-.tabs{display:flex;gap:8px;margin:18px 0 10px}.tabs button{background:#171717;color:#d4d4d4;border:1px solid #2c2c2c;border-radius:999px;padding:8px 14px;cursor:pointer}.tabs button[aria-selected=true]{background:#f5f5f5;color:#000}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.bar input{flex:1;min-width:170px;background:#111;border:1px solid #2c2c2c;color:#fff;border-radius:12px;padding:11px;font-size:16px}.bar button{background:#f5f5f5;color:#000;border:0;border-radius:999px;padding:11px 16px;cursor:pointer}
-#shell{height:min(56vh,540px);background:#050505;border:1px solid #262626;border-radius:16px;padding:10px;overflow:hidden}.note{color:#a3a3a3;font-size:13px;line-height:1.5}code{color:#7ee787}
-.ask{position:fixed;left:12px;right:12px;bottom:14px;max-width:760px;margin:auto;display:flex;gap:8px;background:#171717;border:1px solid #2c2c2c;border-radius:999px;padding:8px}.ask input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:16px;padding:8px 12px}.ask button{background:#f5f5f5;color:#000;border:0;border-radius:999px;padding:10px 16px;cursor:pointer}
-@media(max-width:640px){main{padding:14px 12px 104px}#shell{height:50vh}}
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;color:#dbeafe;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:radial-gradient(900px 500px at 15% -10%,#0b2a5b 0,transparent 60%),radial-gradient(800px 500px at 95% 110%,#4a0d16 0,transparent 55%),#020617}
+main{max-width:1100px;margin:auto;padding:14px 14px 96px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #1d4ed8;border-radius:16px;padding:10px 12px;background:rgba(2,6,23,.88);box-shadow:0 0 24px rgba(37,99,235,.35),inset 0 0 18px rgba(239,68,68,.08)}
+.remoteBtn{background:#0a1f44;color:#93c5fd;border:1px solid #3b82f6;border-radius:999px;padding:9px 15px;font:inherit;cursor:pointer;box-shadow:0 0 14px rgba(59,130,246,.55)}
+.status{color:#93c5fd;font-size:13px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 10px #ef4444;margin-right:6px}
+.dot.on{background:#38bdf8;box-shadow:0 0 10px #38bdf8}
+.gear{margin-left:auto;background:#0a1f44;color:#93c5fd;border:1px solid #2563eb;border-radius:50%;width:38px;height:38px;font-size:17px;cursor:pointer;box-shadow:0 0 12px rgba(37,99,235,.5)}
+.gearMenu{display:none;position:fixed;top:74px;right:14px;z-index:30;width:min(430px,calc(100vw - 28px));background:#071633;border:1px solid #2563eb;border-radius:16px;padding:14px;box-shadow:0 0 28px rgba(37,99,235,.55)}
+.gearMenu.open{display:block}.gearMenu h3{margin:0 0 10px;color:#60a5fa;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.bar{display:grid;gap:8px}.bar input{background:#020617;color:#dbeafe;border:1px solid #1e40af;border-radius:10px;padding:11px;font:inherit;width:100%}
+.bar button{background:linear-gradient(90deg,#2563eb,#dc2626);color:#fff;border:1px solid #60a5fa;border-radius:10px;padding:10px;font:inherit;cursor:pointer}
+.note{color:#93c5fd;font-size:12px;line-height:1.6}
+.tabs{display:flex;gap:8px;margin:14px 0 10px}.tabs button{background:#071633;color:#93c5fd;border:1px solid #1e40af;border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}
+.tabs button[aria-selected="true"]{background:#1d4ed8;color:#fff;border-color:#60a5fa;box-shadow:0 0 16px rgba(59,130,246,.7)}
+#shellPanel{position:relative;border:1px solid #2563eb;border-radius:18px;padding:36px 10px 10px;background:linear-gradient(180deg,#0a1f44,#020617 44px);box-shadow:0 0 34px rgba(37,99,235,.45),0 0 60px rgba(239,68,68,.15)}
+.winDots{position:absolute;top:11px;left:14px;display:flex;gap:7px;align-items:center;color:#93c5fd;font-size:12px}
+.winDots span{width:11px;height:11px;border-radius:50%;display:inline-block}
+.winDots .r{background:#ef4444;box-shadow:0 0 9px #ef4444}.winDots .y{background:#f59e0b;box-shadow:0 0 9px #f59e0b}.winDots .b{background:#3b82f6;box-shadow:0 0 9px #3b82f6}
+#shell{height:calc(100dvh - 238px);min-height:340px;background:#020617;border:1px solid #1e3a8a;border-radius:12px;padding:8px;overflow:hidden}
+.xterm{height:100%}.xterm-viewport{background:transparent!important}
+h2{color:#60a5fa;letter-spacing:.08em;text-transform:uppercase;font-size:12px;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:#071633;border:1px solid #1e40af;border-radius:14px;padding:14px;color:#dbeafe}.card small{display:block;color:#93c5fd;margin-top:4px}
+.recent{list-style:none;margin:0;padding:0}.recent li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #172554;padding:11px 2px;color:#bfdbfe}
+.recent span{color:#f87171}
+.ask{position:fixed;left:12px;right:12px;bottom:14px;max-width:760px;margin:auto;display:flex;gap:8px;background:rgba(2,6,23,.94);border:1px solid #2563eb;border-radius:999px;padding:8px;box-shadow:0 0 24px rgba(37,99,235,.5)}
+.ask input{flex:1;background:transparent;border:0;outline:0;color:#eff6ff;font:inherit;padding:8px 12px;min-width:0}
+.ask input::placeholder{color:#60a5fa}
+.ask button{background:linear-gradient(90deg,#2563eb,#dc2626);color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;cursor:pointer}
+@media(max-width:640px){main{padding:10px 10px 92px}#shell{height:calc(100dvh - 222px);min-height:300px}.winDots b{display:none}}
 </style></head><body><main>
-<div class="top"><button class="remoteBtn" id="remoteBtn">🖥 Remote ⌄</button><span class="status"><span class="dot" id="dot"></span><span id="runtime">htch-runtime · not connected</span></span><a href="index.html" style="color:#a3a3a3">palmAi</a></div>
-<div class="tabs" role="tablist"><button role="tab" aria-selected="true" id="tabHome">Remote</button><button role="tab" aria-selected="false" id="tabShell">Shell</button></div>
-<section id="homePanel"><h2>Projects</h2><div class="grid" id="projects"></div><h2>Recents</h2><ul class="recent" id="recents"></ul>
-<p class="note">Real Linux shell only on your own RowdyX server: <code>ROWDYX_TOKEN=choose-a-long-secret rowdyx shell-serve --port 8787</code> (node-pty <code>bash -l</code>, WebSocket, token auth, sandbox). Never a public unauthenticated shell. Cloudflare Tunnel docs in RowdyX <code>docs/SHELL.md</code>.</p></section>
-<section id="shellPanel" hidden>
-<div class="bar"><input id="server" placeholder="https://your-rowdyx-server.example" aria-label="RowdyX server URL"><input id="token" type="password" placeholder="RowdyX token" aria-label="RowdyX token" autocomplete="off"><button id="connect">Connect shell</button><button id="demo" type="button">Demo</button></div>
-<div id="shell" aria-label="RowdyX shell terminal"></div>
-<p class="note">xterm.js + WebSocket to RowdyX node-pty. Resize + reconnect. Demo local and labeled.</p></section>
-</main><form class="ask" id="askForm"><input id="ask" placeholder="Ask RowdyX" aria-label="Ask RowdyX" enterkeyhint="send"><button>Ask</button></form>
+<div class="top"><button class="remoteBtn" id="remoteBtn">🖥 Remote ⌄</button>
+<span class="status"><span class="dot" id="dot"></span><span id="runtime">htch-runtime · not connected</span></span>
+<button class="gear" id="gear" aria-label="Shell connection settings">⚙</button></div>
+<div class="gearMenu" id="gearMenu"><h3>Connect real Cloudflare shell</h3>
+<div class="bar"><input id="server" value="https://apiv3.areturns13.workers.dev" aria-label="Shell gateway URL">
+<input id="token" type="password" placeholder="RowdyX token" aria-label="RowdyX token">
+<button id="connect">Connect real shell</button></div>
+<p class="note">Real Linux shell only: browser → APIv3 gateway → APIv2 route → Rowdy-Shell on Cloudflare Containers (node-pty bash, WebSocket, token auth). No demo shell. Never a public unauthenticated shell. <a href="https://github.com/Rowdy-AI-HQ/Rowdy-Shell" style="color:#60a5fa">Rowdy-Shell repo</a></p></div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="false" id="tabHome">Remote</button><button role="tab" aria-selected="true" id="tabShell">Shell</button></div>
+<section id="shellPanel"><div class="winDots"><span class="r"></span><span class="y"></span><span class="b"></span><b>rowdy@htch-runtime: ~/shell</b></div>
+<div id="shell" aria-label="RowdyX shell terminal"></div></section>
+<section id="homePanel" hidden><h2>Projects</h2><div class="grid" id="projects"></div>
+<h2>Recents</h2><ul class="recent" id="recents"></ul></section>
+</main>
+<form class="ask" id="askForm"><input id="ask" placeholder="Ask RowdyX" aria-label="Ask RowdyX" enterkeyhint="send"><button>Ask</button></form>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const projects=[['RowdyX','terminal coding agent'],['Rowdy','models + voice'],['Card-a-Rowt','palmAi app'],['Rowdy-Website','website'],['APIv2','Workers AI API']];
-$('projects').innerHTML=projects.map(p=>'<button class="card" data-p="'+p[0]+'">'+p[0]+'<small>'+p[1]+'</small></button>').join('');
+$('projects').innerHTML=projects.map(p=>'<div class="card">'+p[0]+'<small>'+p[1]+'</small></div>').join('');
 let recents=JSON.parse(localStorage.getItem('rowdyx-recents')||'[]');
 function renderRecents(){$('recents').innerHTML=(recents.length?recents:[{t:'No recent sessions yet',w:''}]).map(r=>'<li>'+r.t+'<span>'+r.w+'</span></li>').join('');}
 function addRecent(t){recents.unshift({t,w:new Date().toLocaleTimeString()});recents=recents.slice(0,8);localStorage.setItem('rowdyx-recents',JSON.stringify(recents));renderRecents();}
-renderRecents();document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{addRecent('Opened project '+b.dataset.p);showShell();});
-function showShell(){$('homePanel').hidden=true;$('shellPanel').hidden=false;$('tabHome').setAttribute('aria-selected','false');$('tabShell').setAttribute('aria-selected','true');initTerm();setTimeout(()=>{fit&&fit.fit();term&&term.focus();},50);}
-function showHome(){$('homePanel').hidden=false;$('shellPanel').hidden=true;$('tabHome').setAttribute('aria-selected','true');$('tabShell').setAttribute('aria-selected','false');}
-$('tabShell').onclick=showShell;$('tabHome').onclick=showHome;$('remoteBtn').onclick=showHome;
-let term,fit,ws,demo=false,line='';
-$('server').value=localStorage.getItem('palmai-remote-server')||'';$('token').value=localStorage.getItem('palmai-remote-token')||'';
-function initTerm(){if(term)return;term=new Terminal({cursorBlink:true,fontSize:14,theme:{background:'#050505',foreground:'#f5f5f5',cursor:'#7ee787'}});fit=new FitAddon.FitAddon();term.loadAddon(fit);term.open($('shell'));fit.fit();
- term.writeln('RowdyX shell — connect your server, or type demo then help / pwd');term.write('rowdyx@remote:~$ ');
- term.onData(d=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify({type:'input',data:d}));return;}demoData(d);});
- term.onResize(({cols,rows})=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'resize',cols,rows}));});
- window.addEventListener('resize',()=>fit.fit());}
-function demoData(d){if(d==='\r'){term.write('\r\n');const c=line.trim();line='';
- if(c==='demo'){demo=true;$('runtime').textContent='htch-runtime · DEMO (local)';term.writeln('[DEMO local shell] type help or pwd');}
- else if(c==='help')term.writeln('demo commands: help, pwd, whoami, echo <text>, clear');
- else if(c==='pwd')term.writeln(demo?'/home/rowdyx/demo':'[not connected] type demo, or Connect shell');
- else if(c==='whoami')term.writeln('rowdyx-demo');else if(c.startsWith('echo '))term.writeln(c.slice(5));
- else if(c==='clear')term.clear();else if(c)term.writeln('[demo/not connected] '+c);
- term.write('rowdyx@remote:~$ ');return;}
- if(d==='\u007f'){if(line){line=line.slice(0,-1);term.write('\b \b');}return;}line+=d;term.write(d);}
-function connect(){initTerm();const base=$('server').value.trim().replace(/\/$/,'');if(!base){term.writeln('\r\nSet server URL + token first.');return;}
- localStorage.setItem('palmai-remote-server',base);localStorage.setItem('palmai-remote-token',$('token').value);
- ws=new WebSocket(base.replace(/^http/,'ws')+'/shell?token='+encodeURIComponent($('token').value));
- ws.onopen=()=>{$('dot').classList.add('on');$('runtime').textContent='htch-runtime · connected';addRecent('Shell connected');ws.send(JSON.stringify({type:'resize',cols:term.cols,rows:term.rows}));term.focus();};
- ws.onmessage=e=>{try{const j=JSON.parse(e.data);term.write(j.data||j.output||'');}catch(_){term.write(e.data);}};
- ws.onclose=()=>{$('dot').classList.remove('on');$('runtime').textContent='htch-runtime · disconnected (reconnect)';term.writeln('\r\n[disconnected — Connect shell to reconnect]');};
- ws.onerror=()=>term.writeln('\r\n[WebSocket error — check server, token, tunnel]');}
-$('connect').onclick=connect;$('demo').onclick=()=>{showShell();demo=true;$('runtime').textContent='htch-runtime · DEMO (local)';term.writeln('\r\n[DEMO] type help or pwd');term.write('rowdyx@remote:~$ ');};
-$('askForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('ask').value.trim();if(!q)return;$('ask').value='';addRecent('Ask RowdyX: '+q);showShell();term.writeln('\r\nAsk RowdyX: '+q);
- try{const r=await fetch('https://apiv2.areturns13.workers.dev/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:q,model:'rowdy-3.0'})});const j=await r.json();term.writeln(j.reply||j.error||JSON.stringify(j));}catch(err){term.writeln('Ask failed: '+err.message);}
- term.write('rowdyx@remote:~$ ');});
+renderRecents();
+const term=new Terminal({cursorBlink:true,convertEol:true,fontFamily:'ui-monospace,Menlo,Consolas,monospace',fontSize:14,
+theme:{background:'#020617',foreground:'#dbeafe',cursor:'#60a5fa',cursorAccent:'#020617',selectionBackground:'rgba(37,99,235,.45)',black:'#020617',red:'#f87171',green:'#93c5fd',yellow:'#fca5a5',blue:'#60a5fa',magenta:'#f87171',cyan:'#38bdf8',white:'#eff6ff',brightRed:'#ef4444',brightBlue:'#93c5fd'}});
+const fit=new FitAddon.FitAddon();term.loadAddon(fit);term.open($('shell'));
+function refit(){try{fit.fit();sendResize();}catch(e){}}
+let ws=null;
+term.writeln('\x1b[38;5;75mRowdy Shell\x1b[0m — real Cloudflare Linux shell only.');
+term.writeln('\x1b[38;5;203mNot connected.\x1b[0m Open ⚙, enter your token, and connect.');
+function setStatus(t,on){$('runtime').textContent=t;$('dot').className='dot'+(on?' on':'');}
+function sendResize(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'resize',cols:term.cols,rows:term.rows}));}
+term.onData(d=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'input',data:d}));});
+$('connect').onclick=()=>{const base=$('server').value.trim().replace(/\/$/,'');const tok=$('token').value;
+ if(!base||!tok){term.writeln('\x1b[38;5;203mNot connected: enter gateway URL and token in ⚙.\x1b[0m');return;}
+ const url=base.replace(/^http/,'ws')+'/shell?token='+encodeURIComponent(tok);
+ term.writeln('Connecting to real Cloudflare shell…');ws=new WebSocket(url);
+ ws.onopen=()=>{setStatus('htch-runtime · connected (real shell)',true);addRecent('Real shell '+base);sendResize();term.focus();};
+ ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==='output')term.write(m.data);}catch(_){term.write(String(e.data));}};
+ ws.onclose=()=>{setStatus('htch-runtime · not connected',false);term.writeln('\r\n\x1b[38;5;203mNot connected — shell closed. Reconnect in ⚙.\x1b[0m');};
+ ws.onerror=()=>term.writeln('\r\n\x1b[38;5;203mNot connected: connection error.\x1b[0m');
+ $('gearMenu').classList.remove('open');};
+function show(shell){$('shellPanel').hidden=!shell;$('homePanel').hidden=shell;
+ $('tabShell').setAttribute('aria-selected',shell);$('tabHome').setAttribute('aria-selected',!shell);
+ if(shell)setTimeout(refit,30);}
+$('tabShell').onclick=()=>show(true);$('tabHome').onclick=()=>show(false);
+$('remoteBtn').onclick=()=>show($('homePanel').hidden);
+$('gear').onclick=()=>$('gearMenu').classList.toggle('open');
+addEventListener('resize',refit);addEventListener('orientationchange',()=>setTimeout(refit,200));
+if(window.visualViewport)visualViewport.addEventListener('resize',refit);
+show(true);
+$('askForm').onsubmit=async e=>{e.preventDefault();const q=$('ask').value.trim();if(!q)return;$('ask').value='';show(true);
+ term.writeln('\r\n\x1b[38;5;75mAsk RowdyX:\x1b[0m '+q);addRecent(q);
+ try{const r=await fetch('https://apiv3.areturns13.workers.dev/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:q,model:'rowdy-3.0'})});
+ const j=await r.json();term.writeln(j.reply||j.error||'No reply.');}
+ catch(err){term.writeln('\x1b[38;5;203mAsk failed: '+err.message+'\x1b[0m');}};
 </script></body></html>
-
-<script>
-(function(){
- var style=document.createElement('style');
- style.textContent='main{padding:10px 10px 92px!important;max-width:1100px!important}.note{display:none!important}.tabs{margin:8px 0!important}.tabs button{padding:7px 16px!important}#shell{height:calc(100dvh - 210px)!important;min-height:320px;border-radius:14px!important}.xterm{height:100%}.xterm-viewport{overflow-y:auto!important}.gearBtn{margin-left:auto;background:#171717;color:#fff;border:1px solid #2c2c2c;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer}.gearMenu{position:fixed;top:58px;right:12px;z-index:80;background:#141414;border:1px solid #2c2c2c;border-radius:16px;padding:12px;width:min(360px,92vw);box-shadow:0 18px 50px rgba(0,0,0,.6)}.gearMenu .bar{display:grid!important;gap:8px}.gearMenu .bar input{min-width:0!important;width:100%}.ask{bottom:12px!important}@media(max-width:640px){#shell{height:calc(100dvh - 196px)!important}.top{gap:6px}.remoteBtn{padding:8px 12px!important;font-size:15px!important}.status{font-size:12px!important}}';
- document.head.appendChild(style);
- document.querySelectorAll('a').forEach(function(a){if(a.textContent.trim()==='palmAi')a.remove();});
- var shell=document.getElementById('shellPanel'),home=document.getElementById('homePanel');
- if(shell&&home)home.parentNode.insertBefore(shell,home);
- var top=document.querySelector('.top');
- var gear=document.createElement('button');gear.className='gearBtn';gear.textContent='⚙';gear.title='Shell connection settings';gear.setAttribute('aria-label','Shell connection settings');
- if(top)top.appendChild(gear);
- var menu=document.createElement('div');menu.className='gearMenu';menu.hidden=true;
- menu.innerHTML='<div style="font-weight:600;margin-bottom:8px">Shell connection</div>';
- document.body.appendChild(menu);
- var bar=shell?shell.querySelector('.bar'):null;
- if(bar)menu.appendChild(bar);
- gear.onclick=function(e){e.stopPropagation();menu.hidden=!menu.hidden;};
- document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==gear)menu.hidden=true;});
- window.addEventListener('orientationchange',function(){setTimeout(function(){window.dispatchEvent(new Event('resize'));},150);});
- var tab=document.getElementById('tabShell');if(tab)tab.click();
-})();
-</script>
