@@ -294,13 +294,13 @@ export function mountRowdyVoice(opts) {
   if (trigger) {
     trigger.title = 'Talk to Rowdy (voice)';
     trigger.setAttribute('aria-label', 'Talk to Rowdy (voice)');
-    trigger.onclick = open;
+    trigger.addEventListener('click', (e) => { e.stopImmediatePropagation(); open(); }, true); // capture: win over any dictation handler the host page binds later
   }
   return { screen, open, close, voice };
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.RowdyVoice = { APIV2_BASE, extractReply, voiceSupport, recognitionErrorMessage, createRowdyVoice, mountRowdyVoice };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mountRowdyVoice());
+  if (document.readyState !== 'complete') // mount after host DOMContentLoaded handlers, so our trigger binding is last document.addEventListener('DOMContentLoaded', () => mountRowdyVoice());
   else mountRowdyVoice();
 }
