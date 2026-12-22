@@ -123,7 +123,7 @@
       rec.start();
     };
     var dlg = $('#settingsDlg');
-    $('#settingsBtn').onclick = function () { $('#apiKeyInput').value = settings.apiKey || ''; if (dlg.showModal) dlg.showModal(); };
+    $('#infoBtn').onclick = function () { var i = $('#infoDlg'); if (i && i.showModal) i.showModal(); }; $('#settingsBtn').onclick = function () { $('#apiKeyInput').value = settings.apiKey || ''; if (dlg.showModal) dlg.showModal(); };
     $('#settingsSave').onclick = function () { settings.apiKey = $('#apiKeyInput').value.trim(); store.set('palmai-space-settings', settings); dlg.close(); };
     $('#shareBtn').onclick = function () {
       var c = active();
