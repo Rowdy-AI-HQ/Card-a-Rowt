@@ -9,7 +9,7 @@
   };
   var S = window.PalmChatStore; var currentUser = null; var chats = []; // guest = session only; signed-in chats load in init() per account
   var activeId = null; function currentAccountUser() { try { if (window.PalmAuth && PalmAuth.currentUser) return PalmAuth.currentUser(); return JSON.parse(localStorage.getItem('palmai-auth-user') || localStorage.getItem('palmai-github-user') || 'null'); } catch (e) { return null; } } function updateSaveNotice() { var n = $('#saveNotice'); if (n) n.textContent = S ? S.notice(currentUser) : 'Chats are not saved without an account.'; }
-  var mode = store.get('palmai-space-mode', 'palmai');
+  var mode = store.get('palmai-space-mode', 'palmai'); var rowdyModel = C.resolveRowdyModel(store.get('palmai-rowdy-model', C.DEFAULT_ROWDY_MODEL));
   var settings = store.get('palmai-space-settings', { apiKey: '' });
   var busy = false;
   function active() { return chats.find(function (c) { return c.id === activeId; }) || null; }
@@ -68,7 +68,7 @@
       }
       var wait = el('div', 'msg assistant typing', 'palmAi is thinking…');
       $('#thread').appendChild(wait); $('#stage').scrollTop = $('#stage').scrollHeight;
-      C.sendChat({ prompt: text, mode: mode, apiKey: settings.apiKey, keyName: 'palmAi Space web',
+      C.sendChat({ prompt: text, mode: mode, model: rowdyModel, apiKey: settings.apiKey, keyName: 'palmAi Space web',
         onKey: function (k) { settings.apiKey = k; store.set('palmai-space-settings', settings); } })
       .then(function (r) {
         c.messages.push({ role: 'assistant', text: r.text, source: r.source, label: r.label, note: r.note });
@@ -133,7 +133,7 @@
     };
     $('#composer').focus();
   }
-  document.addEventListener('DOMContentLoaded', init);
+  function setupModelAndImage() { var picker = $('#modelPicker'); if (picker) { picker.value = rowdyModel; picker.onchange = function () { rowdyModel = C.resolveRowdyModel(picker.value); picker.value = rowdyModel; store.set('palmai-rowdy-model', rowdyModel); }; } var form = $('#imageForm'); if (form) form.onsubmit = function (event) { event.preventDefault(); var prompt = ($('#imagePrompt').value || '').trim(); if (!prompt) return; var status = $('#imageStatus'); var button = $('#imageButton'); status.textContent = 'Generating AI image with ' + rowdyModel + '…'; button.disabled = true; C.generateImage({ prompt: prompt, model: rowdyModel }).then(function (r) { var img = $('#generatedImage'); img.src = r.image; img.alt = 'AI-generated image: ' + prompt; $('#imageMeta').textContent = (r.modelLabel || r.model) + ' · ' + (r.baseModel || 'Workers AI'); var dl = $('#imageDownload'); dl.href = r.image; dl.download = 'rowdy-' + r.model + '-image.jpg'; $('#imageResult').hidden = false; status.textContent = 'AI-generated image ready (' + r.model + ').'; }).catch(function (err) { status.textContent = 'Image generation failed — no fake image shown. ' + String((err && err.message) || err); }).then(function () { button.disabled = false; }); }; } document.addEventListener('DOMContentLoaded', function () { init(); setupModelAndImage(); });
 })();
 
 /* Refresh usage identity when GitHub sign-in state changes (website). */
