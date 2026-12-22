@@ -7,18 +7,18 @@
     get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  var chats = store.get('palmai-space-chats', []);
-  var activeId = store.get('palmai-space-active', null);
+  var S = window.PalmChatStore; var currentUser = null; var chats = []; // guest = session only; signed-in chats load in init() per account
+  var activeId = null; function currentAccountUser() { try { if (window.PalmAuth && PalmAuth.currentUser) return PalmAuth.currentUser(); return JSON.parse(localStorage.getItem('palmai-auth-user') || localStorage.getItem('palmai-github-user') || 'null'); } catch (e) { return null; } } function updateSaveNotice() { var n = $('#saveNotice'); if (n) n.textContent = S ? S.notice(currentUser) : 'Chats are not saved without an account.'; }
   var mode = store.get('palmai-space-mode', 'palmai');
   var settings = store.get('palmai-space-settings', { apiKey: '' });
   var busy = false;
   function active() { return chats.find(function (c) { return c.id === activeId; }) || null; }
-  function save() { store.set('palmai-space-chats', chats); store.set('palmai-space-active', activeId); store.set('palmai-space-mode', mode); }
+  function save() { if (S) S.save(localStorage, currentUser, chats, activeId); store.set('palmai-space-mode', mode); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   /* Usage backend (rowdy-usage.areturns13.workers.dev) is checked/counted in send() via C.checkUsage; no visible usage card. */
   function renderSidebar() {
     var list = $('#chatList'); list.innerHTML = '';
-    if (!chats.length) list.appendChild(el('p', 'side-label', 'No chats yet — start one below.'));
+    if (!chats.length) list.appendChild(el('p', 'side-label', currentUser ? 'No saved chats yet — start one below.' : 'No chats yet — guest chats clear on reload or close.'));
     chats.forEach(function (c) {
       var row = el('div', 'chat-item' + (c.id === activeId ? ' active' : ''));
       var b = el('button'); b.style.cssText = 'flex:1;text-align:left;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
@@ -97,7 +97,7 @@
     });
   }
   function init() {
-    buildChips(); buildModes(); renderAll(); autoGrow();
+    currentUser = currentAccountUser(); if (S) { var loaded = S.load(localStorage, currentUser); chats = loaded.chats; activeId = loaded.activeId; } updateSaveNotice(); buildChips(); buildModes(); renderAll(); autoGrow();
     $('#newChatBtn').onclick = newChat;
     $('#newChatTop').onclick = newChat;
     $('#sendBtn').onclick = function () { send(); };
