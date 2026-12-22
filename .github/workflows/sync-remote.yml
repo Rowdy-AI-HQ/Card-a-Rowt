@@ -1,0 +1,22 @@
+name: sync-remote
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy blue-red real-shell Remote page from Rowdy-Website
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/Rowdy-AI-HQ/Rowdy-Website/main/remote.html -o palmAi/remote.html
+          grep -qi "Not connected" palmAi/remote.html
+          ! grep -qi "demo shell" palmAi/remote.html
+          ! grep -qi "DEMO mode" palmAi/remote.html
+          wc -c palmAi/remote.html
+      - name: Commit
+        run: |
+          git config user.name "rowdy-bot"
+          git config user.email "rowdy-bot@users.noreply.github.com"
+          git add palmAi/remote.html
+          git diff --cached --quiet || git commit -m "Sync blue-red real-shell Remote page (no demo)"
+          git push
