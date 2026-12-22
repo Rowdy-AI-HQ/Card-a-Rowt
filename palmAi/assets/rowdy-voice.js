@@ -301,6 +301,6 @@ export function mountRowdyVoice(opts) {
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   window.RowdyVoice = { APIV2_BASE, extractReply, voiceSupport, recognitionErrorMessage, createRowdyVoice, mountRowdyVoice };
-  if (document.readyState !== 'complete') // mount after host DOMContentLoaded handlers, so our trigger binding is last document.addEventListener('DOMContentLoaded', () => mountRowdyVoice());
+  if (document.readyState === 'loading' || document.readyState === 'interactive') document.addEventListener('DOMContentLoaded', () => mountRowdyVoice());
   else mountRowdyVoice();
 }
