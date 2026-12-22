@@ -1,0 +1,47 @@
+{
+  "defaultModel": "rowdy-3.0",
+  "honesty": "Same base Workers AI for all tiers; differ by system prompt, temperature, max tokens, image steps.",
+  "models": [
+    {
+      "id": "rowdy-1.0",
+      "temperature": 0.2,
+      "maxTokens": 256,
+      "imageSteps": 4,
+      "default": false
+    },
+    {
+      "id": "rowdy-1.5",
+      "temperature": 0.4,
+      "maxTokens": 384,
+      "imageSteps": 4,
+      "default": false
+    },
+    {
+      "id": "rowdy-2.0",
+      "temperature": 0.6,
+      "maxTokens": 512,
+      "imageSteps": 6,
+      "default": false
+    },
+    {
+      "id": "rowdy-2.5",
+      "temperature": 0.75,
+      "maxTokens": 768,
+      "imageSteps": 8,
+      "default": false
+    },
+    {
+      "id": "rowdy-3.0",
+      "temperature": 0.65,
+      "maxTokens": 1024,
+      "imageSteps": 8,
+      "default": true
+    }
+  ],
+  "chatEndpoint": "/chat",
+  "imageEndpoint": "/image",
+  "bases": [
+    "https://apiv3.areturns13.workers.dev",
+    "https://apiv2.areturns13.workers.dev"
+  ]
+}

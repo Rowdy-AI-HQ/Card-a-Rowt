@@ -1,0 +1,20 @@
+{
+  "label": "Linux server terminal / Remote",
+  "pill": "dark rounded pill, computer icon, Remote",
+  "page": "palmAi/remote.html",
+  "server": "your own RowdyX server (rowdyx serve)",
+  "auth": "x-rowdyx-token header with your ROWDYX_TOKEN",
+  "allowlist": [
+    "pwd",
+    "whoami",
+    "date",
+    "hostname",
+    "ls",
+    "git-status",
+    "node-version",
+    "npm-version",
+    "uptime"
+  ],
+  "demo": "rowdyx serve --demo (labeled, allowlist-only)",
+  "never": "public unauthenticated shell"
+}

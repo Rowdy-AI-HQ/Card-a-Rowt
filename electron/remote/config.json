@@ -1,0 +1,15 @@
+{
+  "remotePage": "palmAi/remote.html",
+  "allowlist": [
+    "pwd",
+    "whoami",
+    "date",
+    "hostname",
+    "ls",
+    "git-status",
+    "node-version",
+    "npm-version",
+    "uptime"
+  ],
+  "auth": "x-rowdyx-token"
+}

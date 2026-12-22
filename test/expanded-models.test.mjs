@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {ROWDY_MODELS,DEFAULT_MODEL,resolveModel} from '../src/models.mjs';
+import {generateImage} from '../src/image-client.mjs';
+import {createRemoteClient,ALLOWLIST} from '../src/remote-client.mjs';
+test('models default 3.0 and config matches',()=>{assert.equal(DEFAULT_MODEL,'rowdy-3.0');assert.equal(resolveModel('nope'),'rowdy-3.0');const c=JSON.parse(readFileSync(new URL('../config/models.json',import.meta.url),'utf8'));assert.equal(c.models.length,5);assert.equal(c.models[4].id,'rowdy-3.0');assert.equal(ROWDY_MODELS[4].maxTokens,1024);});
+test('image client posts model and labels',async()=>{let sent;const fetchImpl=async(u,i)=>{sent=JSON.parse(i.body);return {ok:true,json:async()=>({image:'data:image/jpeg;base64,AAAA',model:sent.model})};};const r=await generateImage('a fox',undefined,{fetchImpl,bases:['https://example.test']});assert.equal(sent.model,'rowdy-3.0');assert.equal(r.label,'AI-generated image');});
+test('remote client allowlist + token only',async()=>{assert.ok(ALLOWLIST.includes('pwd'));let headers;const fetchImpl=async(u,i)=>{headers=i.headers;return {ok:true,json:async()=>({ok:true,stdout:'/home'})};};const client=createRemoteClient({server:'https://example.test',token:'secret',fetchImpl});assert.equal((await client.run('pwd')).stdout,'/home');assert.equal(headers['x-rowdyx-token'],'secret');await assert.rejects(()=>client.run('rm -rf /'),/not_allowlisted/);});

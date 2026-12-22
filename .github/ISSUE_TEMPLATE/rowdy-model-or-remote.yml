@@ -1,0 +1,13 @@
+name: Rowdy model / Remote issue
+description: Model picker, image generation, or Remote terminal problem
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model (rowdy-1.0 to rowdy-3.0, default 3.0)

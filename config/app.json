@@ -1,0 +1,7 @@
+{
+  "name": "Card-a-Rowt",
+  "palmAi": "palmAi/index.html",
+  "remote": "palmAi/remote.html",
+  "defaultModel": "rowdy-3.0",
+  "rowdyx": "https://github.com/Rowdy-AI-HQ/RowdyX"
+}
