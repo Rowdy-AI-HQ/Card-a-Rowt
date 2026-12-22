@@ -178,3 +178,58 @@ document.addEventListener('DOMContentLoaded',function(){
  var thread=document.getElementById('thread');
  if(thread)new MutationObserver(scan).observe(thread,{childList:true,subtree:true});
 });
+
+/* Settings screen (black): X, Settings, info, Account, Switch account,
+   Upgrade palmAi Plus (no fake payment), Customize, General, Notifications,
+   Voice, Safety, Security and login, Remote control, Storage, Data controls,
+   Ads controls, Log out. Each opens a real panel. Bottom blue Chat pill + avatar. */
+document.addEventListener('DOMContentLoaded',function(){
+ var dlg=document.getElementById('settingsDlg');if(!dlg||dlg.dataset.blackSettings)return;dlg.dataset.blackSettings='1';
+ var style=document.createElement('style');
+ style.textContent='#settingsDlg{background:#000;color:#fff;border:0;border-radius:22px;width:min(520px,94vw);max-height:92vh;padding:0}#settingsDlg::backdrop{background:rgba(0,0,0,.7)}.set-head{display:flex;align-items:center;gap:12px;padding:18px}.set-head h2{flex:1;text-align:center;margin:0;font-size:20px}.set-x{background:#1c1c1e;color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:18px;cursor:pointer}.set-list{padding:0 14px 90px;overflow:auto;max-height:76vh}.set-row{display:flex;width:100%;align-items:center;gap:12px;background:transparent;border:0;border-bottom:1px solid #1c1c1e;color:#fff;padding:16px 4px;font-size:16px;text-align:left;cursor:pointer}.set-row span{flex:1}.set-panel{background:#111;border:1px solid #262626;border-radius:16px;padding:14px;margin:10px 0;color:#d4d4d4;line-height:1.5}.set-panel button,.set-panel a.btn{background:#262626;color:#fff;border:0;border-radius:999px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block;margin:4px 4px 4px 0}.set-bottom{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;justify-content:center;padding:14px;background:#000}.chat-pill{background:#2563eb;color:#fff;border:0;border-radius:999px;padding:13px 34px;font-size:16px;cursor:pointer}.avatar-btn{width:46px;height:46px;border-radius:50%;border:0;background:#374151;color:#fff;font-size:20px;cursor:pointer}';
+ document.head.appendChild(style);
+ var user=null;try{user=JSON.parse(localStorage.getItem('palmai-auth-user')||'null');}catch(e){}
+ var name=(user&&(user.login||user.name))||'Guest';
+ var panels={
+  'Account':'<b>'+name+'</b><br>'+(user?'Signed in with GitHub.':'Guest session — chats may clear on reload.')+'<br><button data-act="account-refresh">Refresh account</button>',
+  'Switch account':'Sign out locally, then sign in with another GitHub account.<br><button data-act="switch">Switch account</button>',
+  'Upgrade palmAi Plus':'palmAi Plus is not sold here yet — <b>no payment is taken in this app</b>. Rowdy 3.0 remains the highest/best default model for everyone.<br><button data-act="plus">Notify me later</button> <span id="plusMsg"></span>',
+  'Customize palmAi':'Model picker and image generation are in <b>+ Tools</b> at the top. Current model: '+(localStorage.getItem('palmai-rowdy-model')||'rowdy-3.0')+'<br><button data-act="tools">Open + Tools</button>',
+  'General':'Language: en-US. Theme: dark. Enter sends, Shift+Enter for a new line.<br><label><input type="checkbox" data-pref="enterSend" checked> Enter to send</label>',
+  'Notifications':'Browser notifications for replies.<br><button data-act="notify">Enable notifications</button> <span>'+(window.Notification?Notification.permission:'unsupported')+'</span>',
+  'Voice':'Rowdy Voice with Kokoro (af_heart) and browser fallback. Tap the mic to talk, 🔊 on a reply to hear it.<br><button data-act="voice-test">Test voice</button>',
+  'Safety':'palmAi can make mistakes — check important information. Images are labeled AI-generated. Remote shell is never public or unauthenticated.',
+  'Security and login':'Login uses GitHub. API keys stay on your device; never put keys or tokens in a page.<br><button data-act="clear-key">Clear saved API key</button>',
+  'Remote control':'Linux server terminal / Remote with Rowdy-Shell terminal pane.<br><a class="btn" href="remote.html">Open Remote</a>',
+  'Storage':'Local data used by palmAi in this browser: <span id="storageSize">…</span><br><button data-act="storage">Measure</button><button data-act="clear-cache">Clear cache</button>',
+  'Data controls':'Export or delete your local chats and settings.<br><button data-act="export">Export data</button><button data-act="delete-data">Delete local data</button>',
+  'Ads controls':'No ads are shown in palmAi. Personalized ads: <label><input type="checkbox" data-pref="ads"> allow (off by default)</label>'
+ };
+ var rows=['Account','Switch account','Upgrade palmAi Plus','Customize palmAi','General','Notifications','Voice','Safety','Security and login','Remote control','Storage','Data controls','Ads controls'];
+ dlg.innerHTML='<div class="set-head"><button class="set-x" id="setClose" aria-label="Close settings">✕</button><h2>Settings</h2><button class="set-x" id="setInfo" aria-label="Info">ⓘ</button></div>'
+  +'<div class="set-list">'+rows.map(function(r){return '<button class="set-row" data-row="'+r+'"><span>'+r+'</span><span aria-hidden="true">›</span></button><div class="set-panel" hidden id="panel-'+r.replace(/[^a-z]/gi,'')+'">'+panels[r]+'</div>';}).join('')
+  +'<button class="set-row" id="setLogout" style="color:#f87171"><span>Log out</span></button></div>'
+  +'<div class="set-bottom"><button class="chat-pill" id="setChat">Chat</button><button class="avatar-btn" id="setAvatar" aria-label="Account">'+name.slice(0,1).toUpperCase()+'</button></div>';
+ function close(){dlg.close();}
+ dlg.querySelector('#setClose').onclick=close;
+ dlg.querySelector('#setChat').onclick=close;
+ dlg.querySelector('#setInfo').onclick=function(){var i=document.getElementById('infoDlg');if(i&&i.showModal)i.showModal();};
+ dlg.querySelector('#setAvatar').onclick=function(){var p=dlg.querySelector('#panel-Account');if(p)p.hidden=false;};
+ dlg.querySelectorAll('[data-row]').forEach(function(b){b.onclick=function(){var p=dlg.querySelector('#panel-'+b.dataset.row.replace(/[^a-z]/gi,''));if(p)p.hidden=!p.hidden;};});
+ dlg.querySelector('#setLogout').onclick=function(){try{localStorage.removeItem('palmai-auth-user');sessionStorage.removeItem('palmai-auth-id');}catch(e){}location.reload();};
+ dlg.addEventListener('click',function(e){
+  var act=e.target.dataset&&e.target.dataset.act;if(!act)return;
+  if(act==='switch'){localStorage.removeItem('palmai-auth-user');location.reload();}
+  if(act==='plus'){var m=dlg.querySelector('#plusMsg');if(m)m.textContent='Saved — no payment taken.';localStorage.setItem('palmai-plus-interest','1');}
+  if(act==='tools'){close();var t=document.getElementById('toolsBtn');if(t)t.click();}
+  if(act==='notify'&&window.Notification)Notification.requestPermission();
+  if(act==='voice-test'){var u=new SpeechSynthesisUtterance('Hello from Rowdy Voice.');speechSynthesis.speak(u);}
+  if(act==='clear-key'){try{var s=JSON.parse(localStorage.getItem('palmai-space-settings')||'{}');s.apiKey='';localStorage.setItem('palmai-space-settings',JSON.stringify(s));}catch(err){}e.target.textContent='Cleared ✓';}
+  if(act==='storage'){var n=0;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n+=(localStorage.getItem(k)||'').length;}var el=dlg.querySelector('#storageSize');if(el)el.textContent=Math.round(n/102.4)/10+' KB';}
+  if(act==='clear-cache'){if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k);});});e.target.textContent='Cleared ✓';}
+  if(act==='export'){var data={};for(var j=0;j<localStorage.length;j++){var key=localStorage.key(j);if(key.indexOf('palmai')===0)data[key]=localStorage.getItem(key);}var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='palmai-data.json';a.click();}
+  if(act==='delete-data'){if(confirm('Delete local palmAi chats and settings?')){Object.keys(localStorage).filter(function(k){return k.indexOf('palmai')===0;}).forEach(function(k){localStorage.removeItem(k);});location.reload();}}
+  if(act==='account-refresh')location.reload();
+ });
+ dlg.querySelectorAll('[data-pref]').forEach(function(c){var k='palmai-pref-'+c.dataset.pref;c.checked=localStorage.getItem(k)==='1'||(c.dataset.pref==='enterSend'&&localStorage.getItem(k)!=='0');c.onchange=function(){localStorage.setItem(k,c.checked?'1':'0');};});
+});
