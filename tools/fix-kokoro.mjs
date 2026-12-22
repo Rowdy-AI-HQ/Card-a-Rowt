@@ -38,14 +38,14 @@ repStr("async function speakKokoro(text, handlers) {",
     if (voiceName.startsWith('kokoro:')) loadKokoroInBackground(handlers);
   }
   async function speakKokoro(text, handlers) {`, "loader");
-repStr("if (handlers && handlers.onFallback) handlers.onFallback(); if (!kokoroPromise) kokoroPromise = import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm').then((m) => m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm' })); const tts = await kokoroPromise;",
-  "if (!kokoroReady && handlers && handlers.onKokoroLoading) handlers.onKokoroLoading(); const tts = await withKokoroTimeout(loadKokoroInBackground(handlers));",
+repStr("try { if (handlers && handlers.onFallback) handlers.onFallback(); if (!kokoroPromise) kokoroPromise = import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm').then(m => m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm' })); const tts = await kokoroPromise;",
+  "try { if (!kokoroReady && handlers && handlers.onKokoroLoading) handlers.onKokoroLoading(); const tts = await withKokoroTimeout(loadKokoroInBackground(handlers));",
   "load-timeout");
 repStr("const audio = await tts.generate(chunk, { voice: voiceName.startsWith('kokoro:') ? voiceName.slice(7) : 'af_heart', speed: rate });",
   "const audio = await withKokoroTimeout(tts.generate(chunk, { voice: voiceName.startsWith('kokoro:') ? voiceName.slice(7) : 'af_heart', speed: rate }));",
   "gen-timeout");
-repStr("catch (e) { lastSpeechError = (e && e.message) || String(e); kokoroPromise = null; return false; }",
-  "catch (e) { lastSpeechError = (e && e.message) || String(e); if (!/timed out/.test(lastSpeechError)) kokoroPromise = null; return false; }",
+repStr("catch (e) { lastSpeechError = 'kokoro-fallback-failed'; kokoroPromise = null; return false; }",
+  "catch (e) { lastSpeechError = 'kokoro-fallback-failed'; if (!kokoroReady) kokoroPromise = kokoroPromise; return false; }",
   "keep-bg-on-timeout");
 repStr("onFallback: () => setState('thinking', 'Loading free Kokoro AI voice (first time downloads a model)…')",
   "onKokoroLoading: () => setState('thinking', 'Loading Kokoro AI voice… cached after first download; browser voice if over 5s'), onKokoroProgress: (p) => { if (p && typeof p.progress === 'number') setState('thinking', 'Loading Kokoro AI voice… ' + Math.round(p.progress) + '%'); }, onKokoroReady: () => setState('idle', 'Kokoro AI voice ready (cached). Tap the orb to talk.'), onFallback: () => setState('thinking', 'Kokoro timed out — speaking with the browser voice instead…')",
@@ -53,6 +53,10 @@ repStr("onFallback: () => setState('thinking', 'Loading free Kokoro AI voice (fi
 if (misses.length) { console.error("MISS: " + misses.join(", ")); process.exit(1); }
 writeFileSync(target, t);
 console.log("fixed " + target);
+
+
+
+
 
 
 
