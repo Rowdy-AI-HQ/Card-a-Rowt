@@ -9,7 +9,7 @@ a{color:var(--text);text-decoration:none}button{font:inherit;color:inherit;backg
 .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#065f46,#34d399);display:grid;place-items:center;font-size:17px}
 .new-chat{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border-radius:12px;font-size:14.5px}
 .new-chat:hover,.chat-item:hover,.side-link:hover{background:var(--panel2)}
-.side-label{color:var(--muted);font-size:12.5px;padding:10px 10px 2px}
+.side-label{color:var(--muted);font-size:12.5px;padding:10px 10px 2px}.save-notice{color:var(--muted);font-size:12.5px;line-height:1.45;margin:0;padding:2px 10px 6px}
 .chat-list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;min-height:60px}
 .chat-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;border-radius:10px;font-size:14px;color:#e6e6e8}
 .chat-item.active{background:#26262b}.chat-item span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
