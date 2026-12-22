@@ -1,0 +1,306 @@
+// Vendored copy of Rowdy-AI-HQ/Rowdy rowdy-voice/rowdy-voice.js — keep in sync.
+// Rowdy Voice AI — real browser voice for Rowdy.
+// Speech in:  Web Speech API SpeechRecognition (incl. webkitSpeechRecognition).
+// Brain:      Rowdy APIv2  POST {message} -> {reply, ai:true, ...}
+// Speech out: Web Speech API speechSynthesis.
+// No keys in source. Honest support: recognition is NOT in every browser
+// (Chrome/Edge and Safari expose it; Firefox generally does not), it needs
+// a secure context (https:// or localhost) and microphone permission, and
+// in Chrome the audio is processed by the browser vendor's speech service.
+// Synthesis support is separate and wider. Nothing here fakes a transcript
+// or a reply: unsupported/denied states are shown, with a typed fallback.
+
+export const APIV2_BASE = 'https://apiv2.areturns13.workers.dev';
+
+export function extractReply(data) {
+  if (!data || typeof data !== 'object') return '';
+  for (const k of ['reply', 'response', 'message', 'output', 'text', 'answer']) {
+    if (typeof data[k] === 'string' && data[k].trim()) return data[k].trim();
+  }
+  return '';
+}
+
+export function voiceSupport(env) {
+  const w = env || (typeof window !== 'undefined' ? window : {});
+  const recognition = !!(w.SpeechRecognition || w.webkitSpeechRecognition);
+  const synthesis = !!(w.speechSynthesis && w.SpeechSynthesisUtterance);
+  const secure = w.isSecureContext !== false;
+  return { recognition, synthesis, secure,
+    note: !secure ? 'Voice needs a secure page (https:// or localhost).'
+      : !recognition ? 'Speech recognition is not supported in this browser (try Chrome, Edge, or Safari). You can still type below and hear the reply if speech synthesis is available.'
+      : !synthesis ? 'Speech recognition is available, but speech synthesis is not in this browser — replies will be shown as text only.'
+      : 'Tap the orb and talk. Microphone permission is asked by your browser.' };
+}
+
+export function recognitionErrorMessage(code) {
+  return {
+    'not-allowed': 'Microphone permission was denied. Allow the microphone for this site in your browser settings, then try again — or type below.',
+    'service-not-allowed': 'The browser speech service is not allowed here. Try Chrome, Edge, or Safari over https:// — or type below.',
+    'no-speech': 'No speech was heard. Tap the orb and try again.',
+    'audio-capture': 'No microphone was found or it could not be opened.',
+    'network': 'The browser speech service could not be reached (network error). Check your connection or type below.',
+    'aborted': 'Listening stopped.',
+  }[code] || ('Speech recognition error: ' + (code || 'unknown'));
+}
+
+export function createRowdyVoice(opts) {
+  opts = opts || {};
+  const w = opts.window || (typeof window !== 'undefined' ? window : {});
+  const Recognition = opts.recognitionCtor || w.SpeechRecognition || w.webkitSpeechRecognition;
+  const synthesis = opts.synthesis || w.speechSynthesis;
+  const Utterance = opts.utteranceCtor || w.SpeechSynthesisUtterance;
+  const fetchImpl = opts.fetchImpl || (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null);
+  const apiBase = (opts.apiBase || APIV2_BASE).replace(/\/$/, '');
+  let lang = opts.lang || 'en-US';
+  let recognition = null, controller = null, stopped = false;
+
+  function stop() {
+    stopped = true;
+    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+    if (controller) { try { controller.abort(); } catch (e) {} controller = null; }
+    if (synthesis) { try { synthesis.cancel(); } catch (e) {} }
+  }
+
+  function listen(onInterim) {
+    stopped = false;
+    if (!Recognition) return Promise.reject(new Error(voiceSupport(w).note));
+    return new Promise((resolve, reject) => {
+      const rec = new Recognition();
+      recognition = rec;
+      rec.lang = lang; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+      let finalText = '', settled = false;
+      const done = (fn, v) => { if (!settled) { settled = true; if (recognition === rec) recognition = null; fn(v); } };
+      rec.onresult = (e) => {
+        let interim = '';
+        for (let i = e.resultIndex || 0; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript;
+        }
+        if (onInterim) onInterim((finalText + interim).trim(), !!finalText);
+      };
+      rec.onerror = (e) => done(reject, new Error(recognitionErrorMessage(e && e.error)));
+      rec.onend = () => finalText.trim() ? done(resolve, finalText.trim())
+        : done(reject, new Error(stopped ? 'Listening stopped.' : 'No speech was heard. Tap the orb and try again.'));
+      try { rec.start(); } catch (e) { done(reject, e); }
+    });
+  }
+
+  async function ask(message) {
+    const text = String(message || '').trim();
+    if (!text) throw new Error('Say or type something first.');
+    if (!fetchImpl) throw new Error('No network fetch is available in this browser.');
+    controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), opts.timeoutMs || 30000) : null;
+    try {
+      const res = await fetchImpl(apiBase + '/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+        signal: controller ? controller.signal : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      const reply = extractReply(data);
+      if (!res.ok || !reply) throw new Error('Rowdy APIv2 did not return a reply (HTTP ' + res.status + ').');
+      return { text: reply, ai: data.ai === true, model: data.model || null, source: 'Rowdy · APIv2' };
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error(stopped ? 'Stopped.' : 'Rowdy APIv2 took too long to reply.');
+      throw e;
+    } finally { if (timer) clearTimeout(timer); controller = null; }
+  }
+
+  function speak(text) {
+    const clean = String(text || '').trim();
+    if (!clean || !synthesis || !Utterance) return Promise.resolve(false);
+    synthesis.cancel();
+    return new Promise((resolve) => {
+      const u = new Utterance(clean);
+      u.lang = lang;
+      const voices = synthesis.getVoices ? synthesis.getVoices() : [];
+      const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+      if (voice) u.voice = voice;
+      u.onend = () => resolve(true);
+      u.onerror = () => resolve(false);
+      synthesis.speak(u);
+    });
+  }
+
+  async function talk(handlers) {
+    handlers = handlers || {};
+    const transcript = await listen(handlers.onTranscript);
+    if (handlers.onAsking) handlers.onAsking(transcript);
+    const reply = await ask(transcript);
+    if (handlers.onReply) handlers.onReply(reply);
+    const spoke = await speak(reply.text);
+    return { transcript, reply, spoke };
+  }
+
+  return { listen, ask, speak, talk, stop, setLang: (l) => { lang = l; },
+    support: () => voiceSupport(w), apiBase };
+}
+
+// --- Voice screen: black, blue/white orb, top menu/settings, bottom pill --
+const VOICE_CSS = `
+#rowdyVoiceScreen{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;display:none;flex-direction:column;font-family:system-ui,-apple-system,sans-serif}
+#rowdyVoiceScreen .rv-top{display:flex;align-items:center;gap:8px;padding:16px 20px}
+#rowdyVoiceScreen .rv-top .rv-spacer{flex:1}
+#rowdyVoiceScreen .rv-icon{background:transparent;border:0;color:#fff;font-size:24px;width:48px;height:48px;border-radius:50%;cursor:pointer}
+#rowdyVoiceScreen .rv-icon:hover{background:rgba(255,255,255,.12)}
+#rowdyVoiceScreen .rv-title{font-size:18px;font-weight:600;letter-spacing:.02em}
+#rowdyVoiceScreen .rv-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 24px;text-align:center;min-height:0}
+#rowdyVoiceOrb{width:min(300px,62vw);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;position:relative;
+ background:radial-gradient(circle at 38% 32%,#ffffff 0%,#cfe6ff 18%,#6db3ff 42%,#1f6bff 68%,#0a2a8f 100%);
+ box-shadow:0 0 60px 18px rgba(60,140,255,.55),0 0 140px 50px rgba(30,90,255,.35),inset -18px -24px 60px rgba(0,20,90,.55),inset 14px 18px 44px rgba(255,255,255,.65);
+ animation:rvBreathe 3.6s ease-in-out infinite}
+#rowdyVoiceOrb::after{content:'';position:absolute;inset:-26px;border-radius:50%;border:2px solid rgba(120,190,255,.35);animation:rvRing 3.6s ease-out infinite}
+#rowdyVoiceScreen[data-state=listening] #rowdyVoiceOrb{animation:rvListen .9s ease-in-out infinite}
+#rowdyVoiceScreen[data-state=speaking] #rowdyVoiceOrb{animation:rvSpeak .55s ease-in-out infinite}
+#rowdyVoiceScreen[data-state=thinking] #rowdyVoiceOrb{animation:rvThink 1.4s linear infinite}
+#rowdyVoiceScreen[data-muted=true] #rowdyVoiceOrb{filter:grayscale(.75) brightness(.65)}
+@keyframes rvBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes rvListen{0%,100%{transform:scale(1.03)}50%{transform:scale(1.12)}}
+@keyframes rvSpeak{0%,100%{transform:scale(1.02) }30%{transform:scale(1.09)}60%{transform:scale(.99)}}
+@keyframes rvThink{0%{transform:scale(1) rotate(0)}50%{transform:scale(1.06)}100%{transform:scale(1) rotate(360deg)}}
+@keyframes rvRing{0%{transform:scale(.92);opacity:.8}100%{transform:scale(1.18);opacity:0}}
+@media (prefers-reduced-motion:reduce){#rowdyVoiceOrb,#rowdyVoiceOrb::after{animation:none!important}}
+#rowdyVoiceStatus{margin:0;opacity:.85;max-width:620px}
+#rowdyVoiceTranscript{margin:0;font-size:21px;min-height:28px;max-width:680px}
+#rowdyVoiceReply{margin:0;font-size:18px;opacity:.94;max-width:680px;white-space:pre-wrap;overflow-y:auto}
+#rowdyVoiceScreen .rv-panel{display:none;position:absolute;top:72px;background:#14161c;border:1px solid #333;border-radius:16px;padding:16px;max-width:min(360px,88vw);z-index:2;text-align:left;font-size:15px;line-height:1.5}
+#rowdyVoiceScreen .rv-panel button,#rowdyVoiceScreen .rv-panel select{display:block;width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #444;background:#1e212b;color:#fff;cursor:pointer;text-align:left}
+#rowdyVoiceScreen .rv-bottom{display:flex;align-items:center;gap:12px;padding:18px 20px 26px;max-width:820px;width:100%;margin:0 auto;box-sizing:border-box}
+#rowdyVoiceScreen .rv-pill{flex:1;display:flex;align-items:center;gap:8px;background:#17191f;border:1px solid #333;border-radius:999px;padding:6px 6px 6px 20px}
+#rowdyVoiceText{flex:1;background:transparent;border:0;outline:0;color:#fff;font-size:17px;min-width:0}
+#rowdyVoiceText::placeholder{color:#9aa0aa}
+#rowdyVoiceScreen .rv-send{background:#fff;color:#000;border:0;border-radius:50%;width:42px;height:42px;font-size:19px;cursor:pointer;flex:none}
+#rowdyVoiceMute{background:#17191f;border:1px solid #333;color:#fff;border-radius:50%;width:54px;height:54px;font-size:23px;cursor:pointer;flex:none}
+#rowdyVoiceScreen[data-muted=true] #rowdyVoiceMute{background:#e5484d;border-color:#e5484d}
+`;
+
+export function mountRowdyVoice(opts) {
+  opts = opts || {};
+  const doc = opts.document || (typeof document !== 'undefined' ? document : null);
+  if (!doc || doc.getElementById('rowdyVoiceScreen')) return null;
+  const voice = opts.voice || createRowdyVoice(opts);
+  const support = voice.support();
+  const el = (tag, text, cls) => { const n = doc.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+  const style = el('style', VOICE_CSS); style.id = 'rowdyVoiceStyle'; doc.head.appendChild(style);
+
+  const screen = el('div'); screen.id = 'rowdyVoiceScreen';
+  screen.setAttribute('role', 'dialog'); screen.setAttribute('aria-modal', 'true');
+  screen.setAttribute('aria-label', 'Rowdy Voice'); screen.dataset.state = 'idle'; screen.dataset.muted = 'false';
+
+  const top = el('div', null, 'rv-top');
+  const menuBtn = el('button', '☰', 'rv-icon'); menuBtn.id = 'rowdyVoiceMenu'; menuBtn.type = 'button'; menuBtn.title = 'Menu'; menuBtn.setAttribute('aria-label', 'Voice menu');
+  const settingsBtn = el('button', '⚙', 'rv-icon'); settingsBtn.id = 'rowdyVoiceSettings'; settingsBtn.type = 'button'; settingsBtn.title = 'Settings'; settingsBtn.setAttribute('aria-label', 'Voice settings');
+  const title = el('span', 'Rowdy Voice', 'rv-title'); title.id = 'rowdyVoiceTitle';
+  const spacer = el('span', null, 'rv-spacer');
+  const closeBtn = el('button', '✕', 'rv-icon'); closeBtn.id = 'rowdyVoiceClose'; closeBtn.type = 'button'; closeBtn.title = 'Close'; closeBtn.setAttribute('aria-label', 'Close voice');
+  top.append(menuBtn, title, spacer, settingsBtn, closeBtn);
+
+  const menuPanel = el('div', null, 'rv-panel'); menuPanel.id = 'rowdyVoiceMenuPanel'; menuPanel.style.left = '16px';
+  const clearBtn = el('button', 'Clear transcript & reply'); clearBtn.type = 'button';
+  const supportBtn = el('button', 'Browser support'); supportBtn.type = 'button';
+  const stopBtn = el('button', '⏹ Stop listening / speaking'); stopBtn.id = 'rowdyVoiceStop'; stopBtn.type = 'button';
+  menuPanel.append(clearBtn, supportBtn, stopBtn,
+    el('p', 'Voice in: browser speech recognition. Brain: Rowdy APIv2. Voice out: browser speech synthesis.'));
+
+  const settingsPanel = el('div', null, 'rv-panel'); settingsPanel.id = 'rowdyVoiceSettingsPanel'; settingsPanel.style.right = '16px';
+  const speakLabel = el('label', ' Speak replies aloud ');
+  const speakToggle = el('input'); speakToggle.type = 'checkbox'; speakToggle.checked = true; speakToggle.id = 'rowdyVoiceSpeakToggle';
+  speakLabel.prepend(speakToggle);
+  const langLabel = el('label', 'Language');
+  const langSelect = el('select'); langSelect.id = 'rowdyVoiceLang';
+  for (const [v, t] of [['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['es-ES', 'Español'], ['fr-FR', 'Français'], ['de-DE', 'Deutsch']]) {
+    const o = el('option', t); o.value = v; langSelect.appendChild(o);
+  }
+  langLabel.appendChild(langSelect);
+  settingsPanel.append(speakLabel, langLabel,
+    el('p', 'API: ' + voice.apiBase + '/chat (APIv2). No key is stored in this page.'));
+
+  const main = el('div', null, 'rv-main');
+  const orb = el('button'); orb.id = 'rowdyVoiceOrb'; orb.type = 'button';
+  orb.title = 'Tap and talk to Rowdy'; orb.setAttribute('aria-label', 'Tap and talk to Rowdy');
+  const status = el('p', support.note); status.id = 'rowdyVoiceStatus'; status.setAttribute('aria-live', 'polite');
+  const transcript = el('p', ''); transcript.id = 'rowdyVoiceTranscript';
+  const reply = el('p', ''); reply.id = 'rowdyVoiceReply'; reply.setAttribute('aria-live', 'polite');
+  main.append(orb, status, transcript, reply);
+
+  const bottom = el('div', null, 'rv-bottom');
+  const form = el('form', null, 'rv-pill');
+  const input = el('input'); input.id = 'rowdyVoiceText'; input.placeholder = 'Ask Rowdy';
+  input.setAttribute('aria-label', 'Ask Rowdy');
+  const sendBtn = el('button', '↑', 'rv-send'); sendBtn.type = 'submit'; sendBtn.title = 'Ask Rowdy'; sendBtn.setAttribute('aria-label', 'Ask Rowdy');
+  form.append(input, sendBtn);
+  const muteBtn = el('button', '🎙', ''); muteBtn.id = 'rowdyVoiceMute'; muteBtn.type = 'button';
+  muteBtn.title = 'Mute microphone'; muteBtn.setAttribute('aria-label', 'Mute microphone'); muteBtn.setAttribute('aria-pressed', 'false');
+  bottom.append(form, muteBtn);
+  screen.append(top, menuPanel, settingsPanel, main, bottom);
+  doc.body.appendChild(screen);
+
+  let busy = false, muted = false;
+  const setState = (s, msg) => { screen.dataset.state = s; if (msg) status.textContent = msg; };
+  const togglePanel = (p) => { const show = p.style.display !== 'block';
+    menuPanel.style.display = 'none'; settingsPanel.style.display = 'none';
+    p.style.display = show ? 'block' : 'none'; };
+  menuBtn.onclick = () => togglePanel(menuPanel);
+  settingsBtn.onclick = () => togglePanel(settingsPanel);
+  clearBtn.onclick = () => { transcript.textContent = ''; reply.textContent = ''; togglePanel(menuPanel); };
+  supportBtn.onclick = () => { status.textContent = support.note + ' Recognition: ' + (support.recognition ? 'yes' : 'no') + ' · Synthesis: ' + (support.synthesis ? 'yes' : 'no') + ' · Secure context: ' + (support.secure ? 'yes' : 'no') + '.'; togglePanel(menuPanel); };
+  langSelect.onchange = () => voice.setLang(langSelect.value);
+  stopBtn.onclick = () => { voice.stop(); busy = false; setState('idle', 'Stopped.'); togglePanel(menuPanel); };
+
+  async function runAsk(text) {
+    busy = true; setState('thinking', 'Asking Rowdy (APIv2)…'); reply.textContent = '';
+    try {
+      const r = await voice.ask(text);
+      reply.textContent = 'Rowdy: ' + r.text;
+      if (!muted && speakToggle.checked && support.synthesis) {
+        setState('speaking', 'Rowdy is speaking…');
+        const spoke = await voice.speak(r.text);
+        setState('idle', spoke ? 'Tap the orb to talk again.' : 'Reply shown above. Tap the orb to talk again.');
+      } else setState('idle', muted ? 'Muted — reply shown above.' : 'Reply shown above. Tap the orb to talk again.');
+    } catch (e) { setState('idle', e.message || String(e)); }
+    busy = false;
+  }
+  orb.onclick = async () => {
+    if (busy) { voice.stop(); busy = false; setState('idle', 'Stopped.'); return; }
+    if (muted) { setState('idle', 'Microphone is muted — tap the mic button at the bottom to unmute.'); return; }
+    if (!support.recognition || !support.secure) { status.textContent = support.note; input.focus(); return; }
+    transcript.textContent = ''; reply.textContent = '';
+    busy = true; setState('listening', 'Listening… speak now. Tap the orb to stop.');
+    try {
+      const heard = await voice.listen((t) => { transcript.textContent = 'You: ' + t; });
+      transcript.textContent = 'You: ' + heard;
+      busy = false;
+      await runAsk(heard);
+    } catch (e) { busy = false; setState('idle', e.message || String(e)); }
+  };
+  muteBtn.onclick = () => {
+    muted = !muted; screen.dataset.muted = String(muted);
+    muteBtn.textContent = muted ? '🔇' : '🎙';
+    muteBtn.title = muted ? 'Unmute microphone' : 'Mute microphone';
+    muteBtn.setAttribute('aria-label', muteBtn.title);
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    if (muted) { voice.stop(); busy = false; setState('idle', 'Muted.'); }
+    else setState('idle', 'Unmuted. Tap the orb and talk.');
+  };
+  const open = () => { screen.style.display = 'flex'; setState('idle', support.note); orb.focus(); };
+  const close = () => { voice.stop(); busy = false; screen.style.display = 'none'; setState('idle'); };
+  closeBtn.onclick = close;
+  screen.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  form.onsubmit = (e) => { e.preventDefault(); const t = input.value.trim();
+    if (t && !busy) { transcript.textContent = 'You: ' + t; input.value = ''; runAsk(t); } };
+
+  const trigger = opts.trigger || doc.querySelector('[data-rowdy-voice]') || doc.getElementById('micBtn');
+  if (trigger) {
+    trigger.title = 'Talk to Rowdy (voice)';
+    trigger.setAttribute('aria-label', 'Talk to Rowdy (voice)');
+    trigger.onclick = open;
+  }
+  return { screen, open, close, voice };
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  window.RowdyVoice = { APIV2_BASE, extractReply, voiceSupport, recognitionErrorMessage, createRowdyVoice, mountRowdyVoice };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => mountRowdyVoice());
+  else mountRowdyVoice();
+}
