@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const target = process.argv[2];
 if (!target) { console.error("usage: fix-kokoro.mjs <file>"); process.exit(1); }
 let t = readFileSync(target, "utf8").replace(/\r\n/g, "\n");
-if (t.includes("loadKokoroInBackground")) { console.log("already fixed"); process.exit(0); }
+if (t.includes("loadKokoroInBackground")) { t=t.split("dtype: 'q8'").join("dtype: 'q4'").split("KOKORO_TIMEOUT_MS = 5000").join("KOKORO_TIMEOUT_MS = 45000").split("timed out after 5s").join("timed out after 45s"); if(!t.includes("setTimeout(() => preloadKokoro(), 1200)")) t=t.split("if (typeof window !== 'undefined') setTimeout(() => preloadKokoro(), 1200); function preloadKokoro(handlers) {").join("if (typeof window !== 'undefined') setTimeout(() => preloadKokoro(), 1200); if (typeof window !== 'undefined') setTimeout(() => preloadKokoro(), 1200); function preloadKokoro(handlers) {"); writeFileSync(target,t); console.log("already fixed; q4/45s/idle-preload ensured"); process.exit(0); }
 const misses = [];
 function repStr(from, to, name) {
   if (!t.includes(from)) { misses.push(name); return; }
@@ -13,10 +13,10 @@ repStr("kokoroPromise = null, audioEl",
   "kokoroPromise = null, kokoroReady = false, kokoroHandlers = null, audioEl", "state");
 repStr("function unlock() {", "function unlock() { preloadKokoro();", "preload-on-unlock");
 repStr("async function speakKokoro(text, handlers) {",
-`const KOKORO_TIMEOUT_MS = 5000;
+`const KOKORO_TIMEOUT_MS = 45000;
   function withKokoroTimeout(promise) {
     return Promise.race([promise, new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Kokoro timed out after 5s')), KOKORO_TIMEOUT_MS))]);
+      setTimeout(() => reject(new Error('Kokoro timed out after 45s')), KOKORO_TIMEOUT_MS))]);
   }
   function loadKokoroInBackground(handlers) {
     if (handlers) kokoroHandlers = handlers;
@@ -34,7 +34,7 @@ repStr("async function speakKokoro(text, handlers) {",
     }).catch(() => { kokoroPromise = null; kokoroReady = false; });
     return kokoroPromise;
   }
-  function preloadKokoro(handlers) {
+  if (typeof window !== 'undefined') setTimeout(() => preloadKokoro(), 1200); function preloadKokoro(handlers) {
     if (voiceName.startsWith('kokoro:')) loadKokoroInBackground(handlers);
   }
   async function speakKokoro(text, handlers) {`, "loader");
