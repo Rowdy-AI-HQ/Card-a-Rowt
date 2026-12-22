@@ -38,9 +38,9 @@ repStr("async function speakKokoro(text, handlers) {",
     if (voiceName.startsWith('kokoro:')) loadKokoroInBackground(handlers);
   }
   async function speakKokoro(text, handlers) {`, "loader");
-const loadRe = /try \{ if \(handlers && handlers\.onFallback\) handlers\.onFallback\(\);[\s\S]*?const tts = await kokoroPromise;/;
+const loadRe = /if \(handlers && handlers\.onFallback\) handlers\.onFallback\(\);[\s\S]*?const tts = await kokoroPromise;/;
 if (!loadRe.test(t)) misses.push("load-timeout");
-else { t = t.replace(loadRe, "try { if (!kokoroReady && handlers && handlers.onKokoroLoading) handlers.onKokoroLoading(); const tts = await withKokoroTimeout(loadKokoroInBackground(handlers));"); console.log("ok load-timeout"); }
+else { t = t.replace(loadRe, "if (!kokoroReady && handlers && handlers.onKokoroLoading) handlers.onKokoroLoading(); const tts = await withKokoroTimeout(loadKokoroInBackground(handlers));"); console.log("ok load-timeout"); }
 repStr("const audio = await tts.generate(chunk, { voice: voiceName.startsWith('kokoro:') ? voiceName.slice(7) : 'af_heart', speed: rate });",
   "const audio = await withKokoroTimeout(tts.generate(chunk, { voice: voiceName.startsWith('kokoro:') ? voiceName.slice(7) : 'af_heart', speed: rate }));",
   "gen-timeout");
@@ -53,8 +53,6 @@ repStr("onFallback: () => setState('thinking', 'Loading free Kokoro AI voice (fi
 if (misses.length) { console.error("MISS: " + misses.join(", ")); process.exit(1); }
 writeFileSync(target, t);
 console.log("fixed " + target);
-
-
 
 
 
