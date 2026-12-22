@@ -43,7 +43,7 @@ export function recognitionErrorMessage(code) {
   }[code] || ('Speech recognition error: ' + (code || 'unknown'));
 }
 
-export function createRowdyVoice(opts) {
+export function chunkText(text, max) { max = max || 180; const clean = String(text || '').replace(/\s+/g, ' ').trim(); if (!clean) return []; const parts = clean.split(/(?<=[.!?])\s+/); const chunks = []; let cur = ''; for (const p of parts) { if ((cur + ' ' + p).trim().length <= max) { cur = (cur + ' ' + p).trim(); } else { if (cur) chunks.push(cur); if (p.length <= max) cur = p; else { for (let i = 0; i < p.length; i += max) chunks.push(p.slice(i, i + max)); cur = ''; } } } if (cur) chunks.push(cur); return chunks; } export function createRowdyVoice(opts) {
   opts = opts || {};
   const w = opts.window || (typeof window !== 'undefined' ? window : {});
   const Recognition = opts.recognitionCtor || w.SpeechRecognition || w.webkitSpeechRecognition;
@@ -52,7 +52,7 @@ export function createRowdyVoice(opts) {
   const fetchImpl = opts.fetchImpl || (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null);
   const apiBase = (opts.apiBase || APIV2_BASE).replace(/\/$/, '');
   let lang = opts.lang || 'en-US';
-  let recognition = null, controller = null, stopped = false;
+  let recognition = null, controller = null, stopped = false, lastSpeechError = null;
 
   function stop() {
     stopped = true;
@@ -107,23 +107,23 @@ export function createRowdyVoice(opts) {
     } finally { if (timer) clearTimeout(timer); controller = null; }
   }
 
-  function speak(text) {
+  function speakOneChunk(text, voice, handlers) {
     const clean = String(text || '').trim();
-    if (!clean || !synthesis || !Utterance) return Promise.resolve(false);
-    synthesis.cancel();
+    if (!clean || !synthesis || !Utterance) { lastSpeechError = 'unsupported'; return Promise.resolve(false); }
+    /* no immediate cancel here: iOS Safari drops utterances spoken right after cancel() */
     return new Promise((resolve) => {
       const u = new Utterance(clean);
-      u.lang = lang;
+      u.lang = lang; u.volume = 1; u.rate = 1; u.pitch = 1; if (picked) u.voice = picked; if (handlers && handlers.onStart) u.onstart = handlers.onStart;
       const voices = synthesis.getVoices ? synthesis.getVoices() : [];
-      const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
-      if (voice) u.voice = voice;
-      u.onend = () => resolve(true);
-      u.onerror = () => resolve(false);
-      synthesis.speak(u);
+      const picked = voice || pickVoice(voices);
+      if (picked) u.voice = picked;
+      u.onend = () => { lastSpeechError = null; resolve(true); };
+      u.onerror = (e) => { lastSpeechError = (e && e.error) || 'synthesis-failed'; resolve(false); };
+      if (synthesis.resume) synthesis.resume(); synthesis.speak(u);
     });
   }
 
-  async function talk(handlers) {
+  function pickVoice(voices) { const list = voices || (synthesis && synthesis.getVoices ? synthesis.getVoices() : []); const want = lang.toLowerCase(); return list.find(v => v.lang && v.lang.toLowerCase() === want) || list.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) || list.find(v => v.default) || list[0] || null; } function unlock() { if (!synthesis || !Utterance) return false; try { if (synthesis.resume) synthesis.resume(); if (synthesis.getVoices) synthesis.getVoices(); const u = new Utterance(' '); u.lang = lang; u.volume = 0; const v = pickVoice(); if (v) u.voice = v; u.onerror = () => {}; synthesis.speak(u); if (synthesis.resume) synthesis.resume(); return true; } catch (e) { return false; } } async function speak(text, handlers) { const chunks = chunkText(text); if (!chunks.length || !synthesis || !Utterance) { lastSpeechError = 'unsupported'; return false; } stopped = false; if (synthesis.speaking || synthesis.pending) { synthesis.cancel(); await new Promise(r => setTimeout(r, 300)); } if (synthesis.resume) synthesis.resume(); const voice = pickVoice(); const keepAlive = setInterval(() => { if (synthesis.paused && synthesis.resume) synthesis.resume(); }, 5000); try { for (const chunk of chunks) { if (stopped) return false; const ok = await speakOneChunk(chunk, voice, handlers); if (!ok) return false; } return true; } finally { clearInterval(keepAlive); } } async function talk(handlers) {
     handlers = handlers || {};
     const transcript = await listen(handlers.onTranscript);
     if (handlers.onAsking) handlers.onAsking(transcript);
@@ -133,7 +133,7 @@ export function createRowdyVoice(opts) {
     return { transcript, reply, spoke };
   }
 
-  return { listen, ask, speak, talk, stop, setLang: (l) => { lang = l; },
+  return { listen, ask, speak, unlock, talk, stop, lastSpeechError: () => lastSpeechError, setLang: (l) => { lang = l; },
     support: () => voiceSupport(w), apiBase };
 }
 
@@ -213,8 +213,8 @@ export function mountRowdyVoice(opts) {
     const o = el('option', t); o.value = v; langSelect.appendChild(o);
   }
   langLabel.appendChild(langSelect);
-  settingsPanel.append(speakLabel, langLabel,
-    el('p', 'API: ' + voice.apiBase + '/chat (APIv2). No key is stored in this page.'));
+  const speakTestBtn = el('button', '🔊 Speak test'); speakTestBtn.id = 'rowdyVoiceSpeakTest'; speakTestBtn.type = 'button'; settingsPanel.append(speakLabel, langLabel, speakTestBtn,
+    el('p', 'API: ' + voice.apiBase + '/chat (APIv2). No key is stored in this page. On iPhone, if you hear nothing, turn off Silent Mode and turn the volume up, then tap Speak test.'));
 
   const main = el('div', null, 'rv-main');
   const orb = el('button'); orb.id = 'rowdyVoiceOrb'; orb.type = 'button';
@@ -245,7 +245,7 @@ export function mountRowdyVoice(opts) {
   settingsBtn.onclick = () => togglePanel(settingsPanel);
   clearBtn.onclick = () => { transcript.textContent = ''; reply.textContent = ''; togglePanel(menuPanel); };
   supportBtn.onclick = () => { status.textContent = support.note + ' Recognition: ' + (support.recognition ? 'yes' : 'no') + ' · Synthesis: ' + (support.synthesis ? 'yes' : 'no') + ' · Secure context: ' + (support.secure ? 'yes' : 'no') + '.'; togglePanel(menuPanel); };
-  langSelect.onchange = () => voice.setLang(langSelect.value);
+  langSelect.onchange = () => voice.setLang(langSelect.value); speakTestBtn.onclick = async () => { voice.unlock(); setState('speaking', 'Speaking test…'); const ok = await voice.speak('Rowdy voice test. If you can hear this, sound is working.', { onStart: () => setState('speaking', 'Speaking test…') }); setState('idle', ok ? 'Speak test finished. Tap the orb to talk.' : 'Speak test failed' + (voice.lastSpeechError() ? ' (' + voice.lastSpeechError() + ')' : '') + '. On iPhone check Silent Mode and volume, then try again.'); };
   stopBtn.onclick = () => { voice.stop(); busy = false; setState('idle', 'Stopped.'); togglePanel(menuPanel); };
 
   async function runAsk(text) {
@@ -255,13 +255,13 @@ export function mountRowdyVoice(opts) {
       reply.textContent = 'Rowdy: ' + r.text;
       if (!muted && speakToggle.checked && support.synthesis) {
         setState('speaking', 'Rowdy is speaking…');
-        const spoke = await voice.speak(r.text);
-        setState('idle', spoke ? 'Tap the orb to talk again.' : 'Reply shown above. Tap the orb to talk again.');
+        const spoke = await voice.speak(r.text, { onStart: () => setState('speaking', 'Rowdy is speaking…') });
+        setState('idle', spoke ? 'Tap the orb to talk again.' : 'Reply shown above — speech failed' + (voice.lastSpeechError() ? ' (' + voice.lastSpeechError() + ')' : '') + '. On iPhone check Silent Mode/volume, then ⚙ → Speak test.');
       } else setState('idle', muted ? 'Muted — reply shown above.' : 'Reply shown above. Tap the orb to talk again.');
     } catch (e) { setState('idle', e.message || String(e)); }
     busy = false;
   }
-  orb.onclick = async () => {
+  orb.onclick = async () => { voice.unlock();
     if (busy) { voice.stop(); busy = false; setState('idle', 'Stopped.'); return; }
     if (muted) { setState('idle', 'Microphone is muted — tap the mic button at the bottom to unmute.'); return; }
     if (!support.recognition || !support.secure) { status.textContent = support.note; input.focus(); return; }
@@ -281,26 +281,26 @@ export function mountRowdyVoice(opts) {
     muteBtn.setAttribute('aria-label', muteBtn.title);
     muteBtn.setAttribute('aria-pressed', String(muted));
     if (muted) { voice.stop(); busy = false; setState('idle', 'Muted.'); }
-    else setState('idle', 'Unmuted. Tap the orb and talk.');
+    else { voice.unlock(); setState('idle', 'Unmuted. Tap the orb and talk.'); }
   };
   const open = () => { screen.style.display = 'flex'; setState('idle', support.note); orb.focus(); };
   const close = () => { voice.stop(); busy = false; screen.style.display = 'none'; setState('idle'); };
   closeBtn.onclick = close;
   screen.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  form.onsubmit = (e) => { e.preventDefault(); const t = input.value.trim();
+  form.onsubmit = (e) => { e.preventDefault(); voice.unlock(); const t = input.value.trim();
     if (t && !busy) { transcript.textContent = 'You: ' + t; input.value = ''; runAsk(t); } };
 
   const trigger = opts.trigger || doc.querySelector('[data-rowdy-voice]') || doc.getElementById('micBtn');
   if (trigger) {
     trigger.title = 'Talk to Rowdy (voice)';
     trigger.setAttribute('aria-label', 'Talk to Rowdy (voice)');
-    trigger.addEventListener('click', (e) => { e.stopImmediatePropagation(); open(); }, true); // capture: win over any dictation handler the host page binds later
+    trigger.addEventListener('click', (e) => { e.stopImmediatePropagation(); voice.unlock(); open(); }, true); // capture: win over any dictation handler the host page binds later
   }
   return { screen, open, close, voice };
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  window.RowdyVoice = { APIV2_BASE, extractReply, voiceSupport, recognitionErrorMessage, createRowdyVoice, mountRowdyVoice };
+  window.RowdyVoice = { APIV2_BASE, extractReply, voiceSupport, recognitionErrorMessage, chunkText, createRowdyVoice, mountRowdyVoice };
   if (document.readyState === 'loading' || document.readyState === 'interactive') document.addEventListener('DOMContentLoaded', () => mountRowdyVoice());
   else mountRowdyVoice();
 }
