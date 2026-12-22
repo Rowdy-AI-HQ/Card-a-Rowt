@@ -23,7 +23,7 @@ repStr("async function speakKokoro(text, handlers) {",
     if (kokoroReady || kokoroPromise) return kokoroPromise;
     kokoroPromise = import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm')
       .then((m) => m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
-        dtype: 'q8', device: 'wasm',
+        dtype: 'q4', device: 'wasm', // smaller quantized, faster download, cached
         progress_callback: (p) => {
           if (kokoroHandlers && kokoroHandlers.onKokoroProgress) kokoroHandlers.onKokoroProgress(p);
         },
@@ -53,3 +53,6 @@ repStr("onFallback: () => setState('thinking', 'Loading free Kokoro AI voice (fi
 if (misses.length) { console.error("MISS: " + misses.join(", ")); process.exit(1); }
 writeFileSync(target, t);
 console.log("fixed " + target);
+
+
+
