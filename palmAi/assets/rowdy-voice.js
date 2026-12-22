@@ -113,7 +113,7 @@ export function chunkText(text, max) { max = max || 180; const clean = String(te
     /* no immediate cancel here: iOS Safari drops utterances spoken right after cancel() */
     return new Promise((resolve) => {
       const u = new Utterance(clean);
-      u.lang = lang; u.volume = 1; u.rate = 1; u.pitch = 1; if (picked) u.voice = picked; let started = false; const watchdog = setTimeout(() => { if (!started) { lastSpeechError = 'synthesis-timeout'; try { synthesis.cancel(); } catch (e) {} resolve(false); } }, 6000); u.onstart = () => { started = true; clearTimeout(watchdog); if (handlers && handlers.onStart) handlers.onStart(); };
+      u.lang = lang; u.volume = 1; u.rate = 1; u.pitch = 1; let started = false; const watchdog = setTimeout(() => { if (!started) { lastSpeechError = 'synthesis-timeout'; try { synthesis.cancel(); } catch (e) {} resolve(false); } }, 6000); u.onstart = () => { started = true; clearTimeout(watchdog); if (handlers && handlers.onStart) handlers.onStart(); };
       const voices = synthesis.getVoices ? synthesis.getVoices() : [];
       const picked = voice || pickVoice(voices);
       if (picked) u.voice = picked;
