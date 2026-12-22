@@ -29,7 +29,7 @@
       </button>
       <div class="mode-menu" id="modeMenu" hidden role="menu" aria-label="palmAi modes"></div>
       <div class="spacer"></div>
-      <button class="icon-btn" id="shareBtn" title="Share or copy this chat" aria-label="Share or copy this chat">⤴</button>
+      <button class="icon-btn" id="infoBtn" title="Info" aria-label="Info about palmAi" aria-haspopup="dialog">ⓘ</button><button class="icon-btn" id="shareBtn" title="Share or copy this chat" aria-label="Share or copy this chat">⤴</button>
       <button class="icon-btn" id="settingsBtn" title="API settings" aria-label="API settings">⚙</button>
       <button class="icon-btn" id="newChatTop" title="New chat" aria-label="New chat">✎</button>
     </header>
@@ -46,11 +46,11 @@
         <button type="button" class="send-btn" id="sendBtn" title="Send" aria-label="Send message" disabled>↑</button>
       </form>
       <div class="chips" id="chips" aria-label="Quick starts"></div>
-      <p class="disclaimer">palmAi can make mistakes. Check important information. Every answer is labeled with its source — Rowdy, PalmAI API, or Local fallback. Chats are saved only when you are signed in; guest chats clear on reload or close.</p>
+      
     </div>
   </main>
 </div>
-<dialog id="settingsDlg" aria-labelledby="settingsTitle">
+<dialog id="infoDlg" aria-labelledby="infoTitle"><h2 id="infoTitle">ⓘ Info</h2><p>palmAi can make mistakes. Check important information. Every answer is labeled with its source — Rowdy, PalmAI API, or Local fallback. Chats are saved only when you are signed in; guest chats clear on reload or close.</p><form class="form" method="dialog"><button type="submit" class="btn">Close</button></form></dialog><dialog id="settingsDlg" aria-labelledby="settingsTitle">
   <h2 id="settingsTitle">API settings</h2>
   <p>palmAi Space chats through the Rowdy API (APIv2 first: apiv2.areturns13.workers.dev, from Rowdy-AI-HQ/APIv2; then APIv3), then the PalmAI API, then a clearly labeled local fallback. If you have your own PalmAI API key you can paste it here; otherwise a free browser-local key is provisioned automatically. Keys stay in this browser.</p>
   <form class="form" method="dialog">
@@ -62,7 +62,7 @@
   </form>
 </dialog>
 <script src="assets/chat-core.js?v=1.0.2u"></script>
-<script src="assets/chat-store.js?v=1"></script><script src="assets/app.js?v=1.0.3"></script>
+<script src="assets/chat-store.js?v=1"></script><script src="assets/app.js?v=1.0.4"></script>
 <script type="module" src="assets/rowdy-voice.js?v=3"></script>
 </body>
   <script src="assets/auth.js?v=1.0.2u"></script>
