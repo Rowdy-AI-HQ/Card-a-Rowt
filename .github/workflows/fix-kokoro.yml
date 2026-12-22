@@ -1,0 +1,32 @@
+name: fix-kokoro
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/fix-kokoro.mjs
+      - .github/workflows/fix-kokoro.yml
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Speak browser voice immediately, Kokoro background 5s timeout
+        run: |
+          node tools/fix-kokoro.mjs palmAi/assets/rowdy-voice.js
+          node --check palmAi/assets/rowdy-voice.js
+          grep -q loadKokoroInBackground palmAi/assets/rowdy-voice.js
+          grep -q KOKORO_TIMEOUT_MS palmAi/assets/rowdy-voice.js
+      - name: Commit fix
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add palmAi/assets/rowdy-voice.js
+          if git diff --cached --quiet; then echo "already fixed"; else
+            git commit -m "Fix Kokoro stuck: browser voice immediately, Kokoro background 5s timeout"
+            git push
+          fi
