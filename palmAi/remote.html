@@ -1,34 +1,61 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>palmAi Remote Terminal</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0b0e14;color:#e6edf3;font-family:system-ui,sans-serif}main{max-width:980px;margin:auto;padding:16px}h1{font-size:22px;margin:8px 0}.pill{display:inline-flex;gap:8px;background:#111827;color:#fff;border:1px solid #374151;border-radius:999px;padding:9px 14px;text-decoration:none}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bar input{flex:1;min-width:180px;padding:11px;border-radius:10px;border:1px solid #374151;background:#111827;color:#fff;font-size:16px}button{padding:11px 14px;border-radius:999px;border:1px solid #374151;background:#1f2937;color:#fff;cursor:pointer}.term{background:#05070a;border:1px solid #2a3342;border-radius:14px;overflow:hidden}.thead{display:flex;align-items:center;gap:8px;background:#161b24;padding:10px 12px;font:13px ui-monospace,monospace}.dot{width:12px;height:12px;border-radius:50%}.r{background:#ff5f57}.y{background:#febc2e}.g{background:#28c840}#out{height:min(58vh,560px);overflow:auto;padding:14px;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}.prompt{color:#7ee787}.dim{color:#8b949e}.err{color:#ff7b72}.line{display:flex;gap:8px;align-items:center;padding:0 14px 14px;font:14px ui-monospace,monospace}#cmd{flex:1;background:transparent;border:0;outline:0;color:#fff;font:16px ui-monospace,monospace;caret-color:#7ee787;min-width:0}.note{color:#9ca3af;font-size:14px;line-height:1.5}code{color:#7ee787}@media(max-width:640px){main{padding:10px}#out{height:52vh;font-size:13px}.bar input{flex-basis:100%}}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Remote — palmAi</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
+<style>*{box-sizing:border-box}body{margin:0;background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;min-height:100vh}main{max-width:900px;margin:auto;padding:18px 16px 110px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.remoteBtn{background:#171717;color:#fff;border:1px solid #2c2c2c;border-radius:999px;padding:10px 16px;font-size:16px;cursor:pointer}.status{color:#a3a3a3;font-size:14px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#737373;margin-right:6px}.dot.on{background:#22c55e}
+h2{font-size:15px;color:#a3a3a3;font-weight:600;margin:28px 0 10px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.card{background:#111;border:1px solid #262626;border-radius:16px;padding:14px;color:#fff;text-align:left;cursor:pointer}.card small{color:#a3a3a3;display:block;margin-top:4px}
+.recent{list-style:none;padding:0;margin:0}.recent li{display:flex;justify-content:space-between;gap:10px;padding:13px 2px;border-bottom:1px solid #1c1c1c}.recent span{color:#a3a3a3;font-size:13px}
+.tabs{display:flex;gap:8px;margin:18px 0 10px}.tabs button{background:#171717;color:#d4d4d4;border:1px solid #2c2c2c;border-radius:999px;padding:8px 14px;cursor:pointer}.tabs button[aria-selected=true]{background:#f5f5f5;color:#000}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.bar input{flex:1;min-width:170px;background:#111;border:1px solid #2c2c2c;color:#fff;border-radius:12px;padding:11px;font-size:16px}.bar button{background:#f5f5f5;color:#000;border:0;border-radius:999px;padding:11px 16px;cursor:pointer}
+#shell{height:min(56vh,540px);background:#050505;border:1px solid #262626;border-radius:16px;padding:10px;overflow:hidden}.note{color:#a3a3a3;font-size:13px;line-height:1.5}code{color:#7ee787}
+.ask{position:fixed;left:12px;right:12px;bottom:14px;max-width:760px;margin:auto;display:flex;gap:8px;background:#171717;border:1px solid #2c2c2c;border-radius:999px;padding:8px}.ask input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:16px;padding:8px 12px}.ask button{background:#f5f5f5;color:#000;border:0;border-radius:999px;padding:10px 16px;cursor:pointer}
+@media(max-width:640px){main{padding:14px 12px 104px}#shell{height:50vh}}
 </style></head><body><main>
-<a class="pill" href="index.html">🖥 Remote</a><h1>Linux server terminal / Remote</h1>
-<p class="note">Safe RowdyX terminal: <strong>not a public shell</strong>. Connect your own RowdyX server with your token. Only allowlist commands run. Demo mode is clearly labeled and local. Setup: <code>ROWDYX_TOKEN=choose-a-long-secret rowdyx serve --port 8787</code></p>
-<div class="bar"><input id="server" placeholder="https://your-rowdyx-server.example" aria-label="RowdyX server URL"><input id="token" type="password" placeholder="RowdyX token" aria-label="RowdyX token" autocomplete="off"><button id="connect" type="button">Connect</button><button id="demo" type="button">Demo mode</button></div>
-<div class="term" id="term"><div class="thead"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>rowdyx@remote: ~</span><span id="status" class="dim">not connected — type help</span></div>
-<div id="out" aria-live="polite"></div>
-<form class="line" id="form"><span class="prompt">rowdyx@remote:~$</span><input id="cmd" aria-label="Terminal command" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="help"></form></div>
-<p class="note">Allowlist: pwd, whoami, date, hostname, ls, git status, node --version, npm --version, uptime. Local: help, clear, history, demo, connect. ↑/↓ history. Tap terminal for mobile keyboard.</p>
-</main><script>
-const out=document.getElementById('out'),cmd=document.getElementById('cmd'),statusEl=document.getElementById('status'),serverEl=document.getElementById('server'),tokenEl=document.getElementById('token');
-const ALLOW={'pwd':'pwd','whoami':'whoami','date':'date','hostname':'hostname','ls':'ls','git status':'git-status','git-status':'git-status','node --version':'node-version','node-version':'node-version','npm --version':'npm-version','npm-version':'npm-version','uptime':'uptime'};
-let demo=false,history=[],hi=0;
-serverEl.value=localStorage.getItem('palmai-remote-server')||'';tokenEl.value=localStorage.getItem('palmai-remote-token')||'';
-function print(text,cls){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=text;out.appendChild(d);out.scrollTop=out.scrollHeight;}
-async function connect(){const base=serverEl.value.trim().replace(/\/$/,'');if(!base){print('Set your RowdyX server URL first, or type demo.','err');return;}localStorage.setItem('palmai-remote-server',base);localStorage.setItem('palmai-remote-token',tokenEl.value);try{const r=await fetch(base+'/health');const j=await r.json();demo=!!j.demo;statusEl.textContent=(demo?'DEMO server ':'connected ')+base;print(JSON.stringify(j,null,2));}catch(e){print('Connect failed: '+e.message,'err');}}
-async function exec(name){const base=serverEl.value.trim().replace(/\/$/,'');const r=await fetch(base+'/exec',{method:'POST',headers:{'content-type':'application/json','x-rowdyx-token':tokenEl.value},body:JSON.stringify({command:name})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));print((j.stdout||j.output||JSON.stringify(j)).trimEnd());if(j.stderr)print(j.stderr,'err');}
-function demoRun(c){print('[DEMO — local only, no server] '+c,'dim');if(c==='pwd')print('/home/rowdyx/demo');else if(c==='whoami')print('rowdyx-demo');else if(c==='date')print(new Date().toString());else if(c==='hostname')print('rowdyx-demo');else if(c==='ls')print('README.md  package.json  src  desktop');else if(c.startsWith('git'))print('On branch main\nnothing to commit, working tree clean');else if(c.startsWith('node'))print('v20.0.0 (demo)');else if(c.startsWith('npm'))print('10.0.0 (demo)');else if(c==='uptime')print('demo uptime: 0 days');}
-async function run(raw){const c=raw.trim();print('rowdyx@remote:~$ '+c);if(!c)return;history.push(c);hi=history.length;
- if(c==='help'){print('Commands: help, clear, history, demo, connect');print('Allowlist: '+Object.keys(ALLOW).join(', '));print('Real mode: set server + token, Connect, then type pwd.');return;}
- if(c==='clear'){out.innerHTML='';return;} if(c==='history'){print(history.map((h,i)=>(i+1)+'  '+h).join('\n'));return;}
- if(c==='demo'){demo=true;statusEl.textContent='DEMO mode (local, labeled)';print('[DEMO] Local demo enabled. Commands are simulated and labeled.');return;}
- if(c==='connect'){await connect();return;}
- const name=ALLOW[c];if(!name){print('Not allowlisted: '+c+' — type help','err');return;}
- if(demo&&!serverEl.value.trim()){demoRun(c);return;}
- if(!serverEl.value.trim()){print('Not connected. Set server + token and Connect, or type demo.','err');return;}
- try{await exec(name);}catch(e){print('Error: '+e.message,'err');}}
-document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();const v=cmd.value;cmd.value='';run(v);});
-cmd.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();if(hi>0)cmd.value=history[--hi]||'';}if(e.key==='ArrowDown'){e.preventDefault();if(hi<history.length)cmd.value=history[++hi]||'';}if(e.key==='l'&&e.ctrlKey){e.preventDefault();out.innerHTML='';}});
-document.getElementById('connect').onclick=connect;document.getElementById('demo').onclick=()=>run('demo');
-document.getElementById('term').addEventListener('click',()=>cmd.focus());
-print('RowdyX Remote Terminal');print('Type help. Demo is labeled; real commands need your own server + token.','dim');cmd.focus();
+<div class="top"><button class="remoteBtn" id="remoteBtn">🖥 Remote ⌄</button><span class="status"><span class="dot" id="dot"></span><span id="runtime">htch-runtime · not connected</span></span><a href="index.html" style="color:#a3a3a3">palmAi</a></div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" id="tabHome">Remote</button><button role="tab" aria-selected="false" id="tabShell">Shell</button></div>
+<section id="homePanel"><h2>Projects</h2><div class="grid" id="projects"></div><h2>Recents</h2><ul class="recent" id="recents"></ul>
+<p class="note">Real Linux shell only on your own RowdyX server: <code>ROWDYX_TOKEN=choose-a-long-secret rowdyx shell-serve --port 8787</code> (node-pty <code>bash -l</code>, WebSocket, token auth, sandbox). Never a public unauthenticated shell. Cloudflare Tunnel docs in RowdyX <code>docs/SHELL.md</code>.</p></section>
+<section id="shellPanel" hidden>
+<div class="bar"><input id="server" placeholder="https://your-rowdyx-server.example" aria-label="RowdyX server URL"><input id="token" type="password" placeholder="RowdyX token" aria-label="RowdyX token" autocomplete="off"><button id="connect">Connect shell</button><button id="demo" type="button">Demo</button></div>
+<div id="shell" aria-label="RowdyX shell terminal"></div>
+<p class="note">xterm.js + WebSocket to RowdyX node-pty. Resize + reconnect. Demo local and labeled.</p></section>
+</main><form class="ask" id="askForm"><input id="ask" placeholder="Ask RowdyX" aria-label="Ask RowdyX" enterkeyhint="send"><button>Ask</button></form>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const projects=[['RowdyX','terminal coding agent'],['Rowdy','models + voice'],['Card-a-Rowt','palmAi app'],['Rowdy-Website','website'],['APIv2','Workers AI API']];
+$('projects').innerHTML=projects.map(p=>'<button class="card" data-p="'+p[0]+'">'+p[0]+'<small>'+p[1]+'</small></button>').join('');
+let recents=JSON.parse(localStorage.getItem('rowdyx-recents')||'[]');
+function renderRecents(){$('recents').innerHTML=(recents.length?recents:[{t:'No recent sessions yet',w:''}]).map(r=>'<li>'+r.t+'<span>'+r.w+'</span></li>').join('');}
+function addRecent(t){recents.unshift({t,w:new Date().toLocaleTimeString()});recents=recents.slice(0,8);localStorage.setItem('rowdyx-recents',JSON.stringify(recents));renderRecents();}
+renderRecents();document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{addRecent('Opened project '+b.dataset.p);showShell();});
+function showShell(){$('homePanel').hidden=true;$('shellPanel').hidden=false;$('tabHome').setAttribute('aria-selected','false');$('tabShell').setAttribute('aria-selected','true');initTerm();setTimeout(()=>{fit&&fit.fit();term&&term.focus();},50);}
+function showHome(){$('homePanel').hidden=false;$('shellPanel').hidden=true;$('tabHome').setAttribute('aria-selected','true');$('tabShell').setAttribute('aria-selected','false');}
+$('tabShell').onclick=showShell;$('tabHome').onclick=showHome;$('remoteBtn').onclick=showHome;
+let term,fit,ws,demo=false,line='';
+$('server').value=localStorage.getItem('palmai-remote-server')||'';$('token').value=localStorage.getItem('palmai-remote-token')||'';
+function initTerm(){if(term)return;term=new Terminal({cursorBlink:true,fontSize:14,theme:{background:'#050505',foreground:'#f5f5f5',cursor:'#7ee787'}});fit=new FitAddon.FitAddon();term.loadAddon(fit);term.open($('shell'));fit.fit();
+ term.writeln('RowdyX shell — connect your server, or type demo then help / pwd');term.write('rowdyx@remote:~$ ');
+ term.onData(d=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify({type:'input',data:d}));return;}demoData(d);});
+ term.onResize(({cols,rows})=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'resize',cols,rows}));});
+ window.addEventListener('resize',()=>fit.fit());}
+function demoData(d){if(d==='\r'){term.write('\r\n');const c=line.trim();line='';
+ if(c==='demo'){demo=true;$('runtime').textContent='htch-runtime · DEMO (local)';term.writeln('[DEMO local shell] type help or pwd');}
+ else if(c==='help')term.writeln('demo commands: help, pwd, whoami, echo <text>, clear');
+ else if(c==='pwd')term.writeln(demo?'/home/rowdyx/demo':'[not connected] type demo, or Connect shell');
+ else if(c==='whoami')term.writeln('rowdyx-demo');else if(c.startsWith('echo '))term.writeln(c.slice(5));
+ else if(c==='clear')term.clear();else if(c)term.writeln('[demo/not connected] '+c);
+ term.write('rowdyx@remote:~$ ');return;}
+ if(d==='\u007f'){if(line){line=line.slice(0,-1);term.write('\b \b');}return;}line+=d;term.write(d);}
+function connect(){initTerm();const base=$('server').value.trim().replace(/\/$/,'');if(!base){term.writeln('\r\nSet server URL + token first.');return;}
+ localStorage.setItem('palmai-remote-server',base);localStorage.setItem('palmai-remote-token',$('token').value);
+ ws=new WebSocket(base.replace(/^http/,'ws')+'/shell?token='+encodeURIComponent($('token').value));
+ ws.onopen=()=>{$('dot').classList.add('on');$('runtime').textContent='htch-runtime · connected';addRecent('Shell connected');ws.send(JSON.stringify({type:'resize',cols:term.cols,rows:term.rows}));term.focus();};
+ ws.onmessage=e=>{try{const j=JSON.parse(e.data);term.write(j.data||j.output||'');}catch(_){term.write(e.data);}};
+ ws.onclose=()=>{$('dot').classList.remove('on');$('runtime').textContent='htch-runtime · disconnected (reconnect)';term.writeln('\r\n[disconnected — Connect shell to reconnect]');};
+ ws.onerror=()=>term.writeln('\r\n[WebSocket error — check server, token, tunnel]');}
+$('connect').onclick=connect;$('demo').onclick=()=>{showShell();demo=true;$('runtime').textContent='htch-runtime · DEMO (local)';term.writeln('\r\n[DEMO] type help or pwd');term.write('rowdyx@remote:~$ ');};
+$('askForm').addEventListener('submit',async e=>{e.preventDefault();const q=$('ask').value.trim();if(!q)return;$('ask').value='';addRecent('Ask RowdyX: '+q);showShell();term.writeln('\r\nAsk RowdyX: '+q);
+ try{const r=await fetch('https://apiv2.areturns13.workers.dev/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:q,model:'rowdy-3.0'})});const j=await r.json();term.writeln(j.reply||j.error||JSON.stringify(j));}catch(err){term.writeln('Ask failed: '+err.message);}
+ term.write('rowdyx@remote:~$ ');});
 </script></body></html>
