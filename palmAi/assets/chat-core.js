@@ -13,7 +13,7 @@
   ];
   var PALMAI_API_BASE = 'https://palmai-api.areturns13.workers.dev';
   var USAGE_BASE = 'https://rowdy-usage.areturns13.workers.dev';
-  var DAILY_LOCAL_LIMIT = 50;
+  var ROWDY_MODELS = [{ id: 'rowdy-1.0', label: 'Rowdy 1.0', description: 'Fast, brief, simple', temperature: 0.2, maxTokens: 256 }, { id: 'rowdy-1.5', label: 'Rowdy 1.5', description: 'Everyday friendly', temperature: 0.4, maxTokens: 384 }, { id: 'rowdy-2.0', label: 'Rowdy 2.0', description: 'Balanced, structured', temperature: 0.6, maxTokens: 512 }, { id: 'rowdy-2.5', label: 'Rowdy 2.5', description: 'Advanced, thorough', temperature: 0.75, maxTokens: 768 }, { id: 'rowdy-3.0', label: 'Rowdy 3.0', description: 'Highest/best (default)', temperature: 0.65, maxTokens: 1024, default: true }]; var DEFAULT_ROWDY_MODEL = 'rowdy-3.0'; function resolveRowdyModel(id) { return ROWDY_MODELS.some(function (m) { return m.id === id; }) ? id : DEFAULT_ROWDY_MODEL; } var DAILY_LOCAL_LIMIT = 50;
   var MODES = [
     { id: 'palmai', label: 'palmAi', hint: 'Everyday help, writing and planning', prefix: '' },
     { id: 'codex', label: 'palmAi Codex', hint: 'Code, prompts and debugging', prefix: 'You are palmAi Codex, a coding assistant. Answer with concrete steps and code where useful. Request: ' },
@@ -122,10 +122,10 @@
     var bases = opts.rowdyBases || ROWDY_BASES;
     var tryRowdy = function (i) {
       if (i >= bases.length) return Promise.reject(new Error('rowdy_unavailable'));
-      return postJson(fetchImpl, bases[i].base.replace(/\/$/, '') + '/chat', { message: message }, null, opts.timeoutMs)
+      return postJson(fetchImpl, bases[i].base.replace(/\/$/, '') + '/chat', { message: message, model: resolveRowdyModel(opts.model) }, null, opts.timeoutMs || 30000)
         .then(function (r) {
           var reply = r.ok ? extractReply(r.data) : '';
-          if (reply && r.data && r.data.ai === true && !isPlaceholder(reply)) return { text: reply, source: 'rowdy', label: bases[i].label, note: 'Answered by the ' + bases[i].label + ' API.' };
+          if (reply && r.data && r.data.ai === true && !isPlaceholder(reply)) return { text: reply, source: 'rowdy', label: bases[i].label + ' · ' + (r.data.model || resolveRowdyModel(opts.model)), model: r.data.model || resolveRowdyModel(opts.model), baseModel: r.data.baseModel || '', note: 'Answered by the ' + bases[i].label + ' API with ' + (r.data.model || resolveRowdyModel(opts.model)) + '.' };
           return tryRowdy(i + 1);
         }).catch(function () { return tryRowdy(i + 1); });
     };
@@ -149,7 +149,7 @@
         : 'Local fallback — not AI. Rowdy and PalmAI API could not be reached, so this answer was generated on your device.');
     });
   }
-  return { ROWDY_BASES: ROWDY_BASES, PALMAI_API_BASE: PALMAI_API_BASE, USAGE_BASE: USAGE_BASE, MODES: MODES, CHIPS: CHIPS,
+  function generateImage(opts) { opts = opts || {}; var prompt = clean(opts.prompt); var model = resolveRowdyModel(opts.model); var fetchImpl = opts.fetchImpl || (typeof fetch !== 'undefined' ? fetch : null); if (!prompt) return Promise.reject(new Error('prompt_required')); if (!fetchImpl) return Promise.reject(new Error('no_fetch_available')); var bases = opts.rowdyBases || ROWDY_BASES; var attempt = function (i) { if (i >= bases.length) return Promise.reject(new Error('image_generation_failed')); return postJson(fetchImpl, bases[i].base.replace(/\/$/, '') + '/image', { prompt: prompt, model: model }, null, opts.timeoutMs || 90000).then(function (r) { if (r.ok && r.data && r.data.image) return { image: r.data.image, label: r.data.label || 'AI-generated image', model: r.data.model || model, modelLabel: r.data.modelLabel || model, baseModel: r.data.baseModel || '', prompt: prompt, source: bases[i].label }; return attempt(i + 1); }).catch(function () { return attempt(i + 1); }); }; return attempt(0); } return { ROWDY_MODELS: ROWDY_MODELS, DEFAULT_ROWDY_MODEL: DEFAULT_ROWDY_MODEL, resolveRowdyModel: resolveRowdyModel, generateImage: generateImage, ROWDY_BASES: ROWDY_BASES, PALMAI_API_BASE: PALMAI_API_BASE, USAGE_BASE: USAGE_BASE, MODES: MODES, CHIPS: CHIPS,
     titleFrom: titleFrom, modeById: modeById, extractReply: extractReply, isPlaceholder: isPlaceholder, localReply: localReply,
     getLocalUsage: getLocalUsage, bumpLocalUsage: bumpLocalUsage, fetchUsage: fetchUsage, checkUsage: checkUsage, sendChat: sendChat };
 });
