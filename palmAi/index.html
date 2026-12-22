@@ -42,7 +42,7 @@
         <button type="button" class="plus-btn" id="plusBtn" title="Attach a text file" aria-label="Attach a text file">+</button>
         <input type="file" id="fileInput" accept=".txt,.md,.csv,.json" hidden>
         <textarea id="composer" rows="1" placeholder="Message palmAi" aria-label="Message palmAi"></textarea>
-        <button type="button" class="mic-btn" id="micBtn" title="Voice input" aria-label="Voice input">🎙</button>
+        <button type="button" class="mic-btn" id="micBtn" data-rowdy-voice title="Talk to Rowdy (voice)" aria-label="Talk to Rowdy (voice)">🎙</button>
         <button type="button" class="send-btn" id="sendBtn" title="Send" aria-label="Send message" disabled>↑</button>
       </form>
       <div class="chips" id="chips" aria-label="Quick starts"></div>
@@ -63,6 +63,7 @@
 </dialog>
 <script src="assets/chat-core.js?v=1.0.2u"></script>
 <script src="assets/app.js?v=1.0.2u"></script>
+<script type="module" src="assets/rowdy-voice.js?v=1"></script>
 </body>
   <script src="assets/auth.js?v=1.0.2u"></script>
 </html>
